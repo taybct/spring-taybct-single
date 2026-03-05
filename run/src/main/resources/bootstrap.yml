@@ -1,6 +1,6 @@
 # 应用版本号
 application:
-  version: 3.5.0
+  version: 3.5.2
 #服务器配置
 server:
   undertow:
