@@ -2,21 +2,27 @@ package io.github.taybct.single.handle;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import io.github.taybct.admin.file.domain.SysFile;
 import io.github.taybct.admin.file.service.ISysFileService;
 import io.github.taybct.admin.log.domain.ApiLog;
 import io.github.taybct.admin.log.service.IApiLogService;
-import io.github.taybct.common.message.cheduledlog.ScheduledLogDTO;
+import io.github.taybct.admin.log.service.IScheduledLogCentralizedService;
+import io.github.taybct.common.message.scheduledlog.ScheduledLogDTO;
 import io.github.taybct.common.message.sysfile.FileSendDTO;
 import io.github.taybct.module.scheduling.service.IScheduledLogService;
+import io.github.taybct.scheduledLogCentralized.service.IScheduledLogCentralizedFinishedActionService;
+import io.github.taybct.scheduledLogCentralized.service.entity.ScheduledLogCentralized;
 import io.github.taybct.tool.core.message.IMessageSendService;
 import io.github.taybct.tool.core.message.Message;
 import io.github.taybct.tool.core.message.apilog.ApiLogDTO;
+import io.github.taybct.tool.core.message.scheduledLogCentralized.ScheduledLogCentralizedDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
 
+import java.time.LocalDateTime;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -35,6 +41,8 @@ public class MySendHandle implements IMessageSendService {
     final IApiLogService apiLogService;
     final IScheduledLogService scheduledLogService;
     final ISysFileService sysFileService;
+    final IScheduledLogCentralizedService scheduledLogCentralizedService;
+    final IScheduledLogCentralizedFinishedActionService scheduledLogCentralizedFinishedActionService;
 
     @Override
     public void send(Message message) {
@@ -50,6 +58,18 @@ public class MySendHandle implements IMessageSendService {
             }
             if (message instanceof FileSendDTO) {
                 sysFileService.link(JSONArray.parseArray(message.getPayload()).toJavaList(SysFile.class));
+            }
+            if (message instanceof ScheduledLogCentralizedDTO){
+
+                ScheduledLogCentralized scheduledLogCentralized = JSONObject.parseObject(message.getPayload(), ScheduledLogCentralized.class);
+                scheduledLogCentralized.setId(IdWorker.getId());
+                scheduledLogCentralized.setInsertTime(LocalDateTime.now());
+                try {
+                    scheduledLogCentralizedService.save(scheduledLogCentralized);
+                } finally {
+                    //插入的数据是调用成功/失败，之后需要做什么
+                    scheduledLogCentralizedFinishedActionService.afterFailed(scheduledLogCentralized);
+                }
             }
         });
     }

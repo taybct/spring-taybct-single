@@ -59,6 +59,7 @@ logging:
     name: logs/${spring.application.name}/info.log
   level:
     root: error
+    io.github.taybct.module.system.task.job: debug
 #    io.github.taybct.module.scheduling.mapper: debug
 #    io.github.taybct.tool.core: debug
 #    io.github.taybct.module.lf.mapper: debug # mybatis sql

@@ -255,6 +255,13 @@
             <scope>provided</scope>
         </dependency>
 
+        <!--任务调度日志收集-->
+        <dependency>
+            <groupId>io.github.taybct</groupId>
+            <artifactId>spring-taybct-tool-scheduled-log-centralized</artifactId>
+            <version>${spring-taybct-tools.version}</version>
+        </dependency>
+
     </dependencies>
 
 </project>

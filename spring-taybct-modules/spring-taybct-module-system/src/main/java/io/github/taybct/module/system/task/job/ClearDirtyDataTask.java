@@ -3,6 +3,8 @@ package io.github.taybct.module.system.task.job;
 import com.alibaba.fastjson2.JSONObject;
 import io.github.taybct.common.message.scheduledlog.ScheduledLogDTO;
 import io.github.taybct.module.system.service.ISysRolePermissionService;
+import io.github.taybct.scheduledLogCentralized.collector.ScheduledLogCollector;
+import io.github.taybct.scheduledLogCentralized.util.RedisScheduledJobTemplate;
 import io.github.taybct.tool.core.annotation.Scheduler;
 import io.github.taybct.tool.core.message.IMessageSendService;
 import io.github.taybct.tool.scheduling.job.RedisScheduledTaskJob;
@@ -29,6 +31,9 @@ public class ClearDirtyDataTask extends RedisScheduledTaskJob {
     @Resource
     private IMessageSendService messageSendService;
 
+    @Resource
+    private ScheduledLogCollector scheduledLogCollector;
+
     @Override
     protected Consumer<JSONObject> getLogRecorder() {
         return json -> messageSendService.send(new ScheduledLogDTO(json));
@@ -43,10 +48,12 @@ public class ClearDirtyDataTask extends RedisScheduledTaskJob {
 
     @Override
     public void run(Map<String, Object> params) {
-        log.debug("clearDirtyData => 当前线程名称 {} ", Thread.currentThread().getName());
-        log.debug(">>>>>> 清理权限脏数据任务开始 >>>>>> ");
-        sysRolePermissionService.clearDirtyData();
-        log.debug(">>>>>>  清理权限脏数据任务结束 >>>>>> ");
+        RedisScheduledJobTemplate.execute("clearDirtyData", () -> {
+            log.debug("clearDirtyData => 当前线程名称 {} ", Thread.currentThread().getName());
+            log.debug(">>>>>> 清理权限脏数据任务开始 >>>>>> ");
+            sysRolePermissionService.clearDirtyData();
+            log.debug(">>>>>>  清理权限脏数据任务结束 >>>>>> ");
+        }, scheduledLogCollector);
     }
 
 }
