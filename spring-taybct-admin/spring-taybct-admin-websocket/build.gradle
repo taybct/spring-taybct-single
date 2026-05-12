@@ -2,7 +2,7 @@ description = "统一实时通讯 websocket 出入口"
 
 // 自身作为父模块，无需打包（如果没有代码的话）
 jar.enabled = true // 禁用自身打包（可选，若模块无代码）
-bootJar.enabled = true
+bootJar.enabled = false
 
 dependencies {
     // api 接口（内部模块，核心依赖）
