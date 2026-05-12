@@ -6,7 +6,7 @@
     <parent>
         <groupId>io.github.taybct</groupId>
         <artifactId>spring-taybct</artifactId>
-        <version>3.5.2</version>
+        <version>3.5.3</version>
     </parent>
 
     <artifactId>run</artifactId>
@@ -177,6 +177,14 @@
         <dependency>
             <groupId>io.github.taybct</groupId>
             <artifactId>spring-taybct-tool-pki</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!--websocket-->
+        <dependency>
+            <groupId>io.github.taybct</groupId>
+            <artifactId>spring-taybct-admin-websocket</artifactId>
+            <version>${project.version}</version>
         </dependency>
 
         <!--mvc websocket-->

@@ -8,7 +8,6 @@ import io.github.taybct.module.system.support.route.def.WebSocketNoticeHandler;
 import io.github.taybct.tool.core.constant.ISysParamsObtainService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -30,8 +29,7 @@ public class RouteCounterAutoRegister implements ApplicationRunner {
     final ISysUserService sysUserService;
     final ISysRoleService sysRoleService;
     final ISysParamsObtainService sysParamsObtainService;
-    @DubboReference
-    private IWebSocketClient webSocketClient;
+    final IWebSocketClient webSocketClient;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {

@@ -6,10 +6,7 @@ import io.github.taybct.api.system.feign.IWebSocketClient;
 import io.github.taybct.tool.core.result.R;
 import io.github.taybct.tool.core.websocket.support.WSR;
 import lombok.RequiredArgsConstructor;
-import org.apache.dubbo.config.ConfigCenterConfig;
-import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 
 /**
  * <pre>
@@ -19,10 +16,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
  * @author XiJieYin
  * @since 2025/8/21 18:11
  */
-@DubboService(protocol = "dubbo")
 @RequiredArgsConstructor
 @AutoConfiguration
-@ConditionalOnClass(ConfigCenterConfig.class)
 public class WebsocketClientImpl implements IWebSocketClient {
 
     final WebSocketHandler webSocketHandler;

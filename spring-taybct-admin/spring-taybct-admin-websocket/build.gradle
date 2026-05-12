@@ -27,14 +27,14 @@ dependencies {
     api "org.springframework.boot:spring-boot-starter-jdbc:${findProperty('taybct-project.spring-boot.version')}"
 
     // 数据库驱动（核心依赖）
-    api "org.postgresql:postgresql:${findProperty('taybct-project.postgresql.version')}"
-    api "com.mysql:mysql-connector-j:${findProperty('taybct-project.mysql-connector-j.version')}"
-    api "com.oracle.database.jdbc:ojdbc11:${findProperty('taybct-project.ojdbc.version')}"
-    api "com.oracle.database.nls:orai18n:${findProperty('taybct-project.orai18n.version')}"
+    compileOnly "org.postgresql:postgresql:${findProperty('taybct-project.postgresql.version')}"
+    compileOnly "com.mysql:mysql-connector-j:${findProperty('taybct-project.mysql-connector-j.version')}"
+    compileOnly "com.oracle.database.jdbc:ojdbc11:${findProperty('taybct-project.ojdbc.version')}"
+    compileOnly "com.oracle.database.nls:orai18n:${findProperty('taybct-project.orai18n.version')}"
 
     // 连接池与多数据源（核心依赖）
-    api "com.alibaba:druid-spring-boot-3-starter:${findProperty('taybct-project.druid.version')}"
-    api "com.baomidou:dynamic-datasource-spring-boot3-starter:${findProperty('taybct-project.dynamic-datasource.version')}"
+    compileOnly "com.alibaba:druid-spring-boot-3-starter:${findProperty('taybct-project.druid.version')}"
+    compileOnly "com.baomidou:dynamic-datasource-spring-boot3-starter:${findProperty('taybct-project.dynamic-datasource.version')}"
 
     // mvc websocket（核心依赖，排除 tomcat 容器，原注释：使用 undertow 替代 tomcat）
     api("org.springframework.boot:spring-boot-starter-websocket:${findProperty('taybct-project.spring-boot.version')}") {
@@ -46,13 +46,13 @@ dependencies {
 
     // API 文档相关（核心依赖）
     // knife4j 集成 springdoc-openapi（修复兼容 springdoc-openapi 2.7.x 以上版本）
-    api "io.github.mangocrisp:knife4j-openapi3-jakarta-spring-boot-starter:${findProperty('taybct-project.knife4j-fix.version')}"
+    compileOnly "io.github.mangocrisp:knife4j-openapi3-jakarta-spring-boot-starter:${findProperty('taybct-project.knife4j-fix.version')}"
     // springdoc-openapi 核心依赖（包含 OpenAPI 3 规范生成和 Swagger UI）
-    api "org.springdoc:springdoc-openapi-starter-webmvc-ui:${findProperty('taybct-project.springdoc-openapi.version')}"
+    compileOnly "org.springdoc:springdoc-openapi-starter-webmvc-ui:${findProperty('taybct-project.springdoc-openapi.version')}"
 
     // 监控相关（核心依赖）
     // SpringBoot Actuator 端点通过 JMX 和HTTP 公开暴露给外界访问
-    api "org.springframework.boot:spring-boot-starter-actuator:${findProperty('taybct-project.spring-boot.version')}"
+    compileOnly "org.springframework.boot:spring-boot-starter-actuator:${findProperty('taybct-project.spring-boot.version')}"
     // SpringBoot Admin Client 客户端
-    api "de.codecentric:spring-boot-admin-starter-client:${findProperty('taybct-project.spring-boot-admin.version')}"
+    compileOnly "de.codecentric:spring-boot-admin-starter-client:${findProperty('taybct-project.spring-boot-admin.version')}"
 }

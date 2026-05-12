@@ -12,7 +12,7 @@ import io.github.taybct.common.message.scheduledlog.ScheduledLogDTO;
 import io.github.taybct.common.message.sysfile.FileSendDTO;
 import io.github.taybct.module.scheduling.service.IScheduledLogService;
 import io.github.taybct.scheduledLogCentralized.service.IScheduledLogCentralizedFinishedActionService;
-import io.github.taybct.scheduledLogCentralized.service.entity.ScheduledLogCentralized;
+import io.github.taybct.scheduledLogCentralized.entity.ScheduledLogCentralized;
 import io.github.taybct.tool.core.message.IMessageSendService;
 import io.github.taybct.tool.core.message.Message;
 import io.github.taybct.tool.core.message.apilog.ApiLogDTO;

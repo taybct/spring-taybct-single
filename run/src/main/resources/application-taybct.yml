@@ -26,6 +26,8 @@ taybct:
       context-path: "/scheduling/"
     taybct-online-doc:
       context-path: "/online-doc/"
+    taybct-admin-websocket:
+      context-path: "/websocket/"
   params:
     map:
       # 菜单默认的 Layout 的 id
@@ -148,13 +150,13 @@ taybct:
     alias: rsa
     # 生成证书的时候配置的 密码
     password: taybct
-    expire-check: true
+    expire-check: false
     type:
       JWT:
         resource: jwt.jks
         alias: jwt
         password: taybct
-        expire-check: true
+        expire-check: false
   sm2:
     # resources 目录下的证书
     resource: sm2.jks
@@ -162,7 +164,7 @@ taybct:
     alias: sm2
     # 生成证书的时候配置的 密码
     password: taybct
-    expire-check: true
+    expire-check: false
   datasource:
     # 数据源加密连接
     encrypted-connection:
