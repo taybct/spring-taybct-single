@@ -67,4 +67,7 @@ dependencies {
     compileOnly "org.springframework.boot:spring-boot-starter-actuator:${findProperty('taybct-project.spring-boot.version')}"
     // SpringBoot Admin Client 客户端
     compileOnly "de.codecentric:spring-boot-admin-starter-client:${findProperty('taybct-project.spring-boot-admin.version')}"
+
+    // 任务调度日志管理
+    compileOnly ('io.github.taybct:spring-taybct-tool-scheduled-log-centralized')
 }
