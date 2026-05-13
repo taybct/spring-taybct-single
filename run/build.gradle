@@ -70,7 +70,7 @@ dependencies {
     api "com.baomidou:dynamic-datasource-spring-boot3-starter:${findProperty('taybct-project.dynamic-datasource.version')}"
 
     // PKI 登录
-    api 'io.github.taybct:spring-taybct-tool-pki:${findProperty('taybct-project.dynamic-datasource.version')}'
+    api 'io.github.taybct:spring-taybct-tool-pki'
 
     // websocket
     api 'io.github.taybct:spring-taybct-admin-websocket:${findProperty('taybct-project.dynamic-datasource.version')}'

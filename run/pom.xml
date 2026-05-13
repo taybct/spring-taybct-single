@@ -177,7 +177,6 @@
         <dependency>
             <groupId>io.github.taybct</groupId>
             <artifactId>spring-taybct-tool-pki</artifactId>
-            <version>${project.version}</version>
         </dependency>
 
         <!--websocket-->
