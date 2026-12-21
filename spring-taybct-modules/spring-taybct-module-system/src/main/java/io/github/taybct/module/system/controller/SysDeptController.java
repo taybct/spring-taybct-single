@@ -180,6 +180,16 @@ public class SysDeptController implements QueryBaseController<SysDept, ISysDeptS
         return R.data(getBaseService().deptUserTree(deptIdSet, makeTree, includeUser));
     }
 
+    /**
+     * 整理部门所有父级
+     */
+    @Operation(summary = "整理部门所有父级")
+    @GetMapping("tidyUpPidAll")
+    public R<?> tidyUpPidAll() {
+        getBaseService().tidyUpPidAll();
+        return R.ok();
+    }
+
     @Operation(summary = "获取用户与部门关联的列表")
     @PostMapping("user")
     @WebLog
