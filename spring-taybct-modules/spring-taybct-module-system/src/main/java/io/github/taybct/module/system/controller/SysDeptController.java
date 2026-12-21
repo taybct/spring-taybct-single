@@ -137,8 +137,8 @@ public class SysDeptController implements QueryBaseController<SysDept, ISysDeptS
     @Operation(summary = "获取树")
     @PostMapping("tree")
     @WebLog
-    public R<List<SysDeptTreeVO>> tree(@RequestBody SysDeptQueryDTO dto) {
-        return R.data(TreeUtil.tree(getBaseService().tree(dto), CollectionSortUtil.comparingAny(SysDept::getSort), dto.getParentId()));
+    public R<List<SysDeptTreeVO>> tree(@RequestBody SysDeptQueryDTO dto, @RequestParam(required = false) Long deptFilter) {
+        return R.data(TreeUtil.tree(getBaseService().tree(dto, deptFilter), CollectionSortUtil.comparingAny(SysDept::getSort), dto.getParentId()));
     }
 
     @Override
