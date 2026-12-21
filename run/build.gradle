@@ -73,7 +73,7 @@ dependencies {
     api 'io.github.taybct:spring-taybct-tool-pki'
 
     // websocket
-    api 'io.github.taybct:spring-taybct-admin-websocket:${findProperty('taybct-project.dynamic-datasource.version')}'
+    api project(':spring-taybct-admin:spring-taybct-admin-websocket')
 
     // mvc websocket（排除tomcat，使用undertow）
     api("org.springframework.boot:spring-boot-starter-websocket:${findProperty('taybct-project.spring-boot.version')}") {
