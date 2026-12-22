@@ -1,6 +1,6 @@
 # Spring TayBct Single
 
-[![GitHub license](https://img.shields.io/github/license/taybct/spring-taybct-single?style=flat)](./LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/taybct/spring-taybct-single?color=fa6470&style=flat)](https://github.com/taybct/spring-taybct-single/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/taybct/spring-taybct-single?style=flat)](https://github.com/taybct/spring-taybct-single/network/members)
 
@@ -130,3 +130,8 @@ java.base/java.lang.reflect=ALL-UNNAMED
 本项目所有依赖包都是互联网能找到的，不能保证没有漏洞，源码也不能百分百保证没有 
 BUG，谁都不能保证，所以，如果用于生产环境，出现了什么问题，本项目方不负任何责任，但是可以提供友情技术帮助和支持，你可以在项目的 
 Issues 提出你的问题
+
+## 许可证
+
+本项目基于 [Apache License 2.0](./LICENSE) 开源。
+再分发时请保留 `LICENSE` 和 `NOTICE` 文件，第三方代码修改说明见 `docs/modifications.md`。
