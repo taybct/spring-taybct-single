@@ -1,7 +1,7 @@
 # 设置镜像基础，jdk17
 FROM openjdk:17-jdk-alpine
 # 维护人员信息
-MAINTAINER Mango Crisp<15014633363@163.com>
+MAINTAINER Mango Crisp<2415446179@qq.com>
 # maven 打包 buildArgs 指定项目 jar 包位置名称
 ARG JAR_FILE
 # 设定时区

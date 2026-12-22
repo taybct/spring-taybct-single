@@ -1,7 +1,7 @@
 # 设置镜像基础，jdk17
 FROM swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/openjdk:21
 # 维护人员信息
-MAINTAINER <15014633363@163.com>
+MAINTAINER <2415446179@qq.com>
 # maven 打包 buildArgs 指定项目 jar 包位置名称
 ARG JAR_FILE
 # 设定时区
