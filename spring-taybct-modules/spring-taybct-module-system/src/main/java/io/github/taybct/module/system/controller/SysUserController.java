@@ -1,12 +1,18 @@
 package io.github.taybct.module.system.controller;
 
-import com.alibaba.fastjson2.JSONObject;
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysUser;
 import io.github.taybct.api.system.domain.SysUserOnline;
 import io.github.taybct.api.system.dto.OAuth2UserDTO;
+import io.github.taybct.api.system.dto.SysUserOnlineFilterDTO;
+import io.github.taybct.api.system.dto.SysUserQueryDTO;
 import io.github.taybct.api.system.dto.SysUserSafeIn;
+import io.github.taybct.api.system.dto.UserOnlineLoginDTO;
+import io.github.taybct.api.system.dto.UserOnlineLogoffDTO;
 import io.github.taybct.api.system.dto.UserPassCheckDTO;
+import io.github.taybct.api.system.dto.WechatUserCreateDTO;
 import io.github.taybct.api.system.vo.SysUserSafeOut;
 import io.github.taybct.api.system.vo.UserInfoVO;
 import io.github.taybct.common.constants.ServeConstants;
@@ -20,6 +26,7 @@ import io.github.taybct.tool.core.bean.ISecurityUtil;
 import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
 import io.github.taybct.tool.core.enums.EntityType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,12 +36,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -79,21 +86,19 @@ public class SysUserController implements BaseController<SysUser, ISysUserServic
      * @since 1.0.0
      */
     @SafeConvert(safeOut = SysUserSafeOut.class, resultType = EntityType.Page, ignoreOut = {"password"})
-    @Override
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    public R<IPage<? extends SysUser>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.page(params);
+    public R<IPage<? extends SysUser>> page(@ParameterObject SysUserQueryDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().queryPage(dto, pagination));
     }
 
     @SafeConvert(safeOut = SysUserSafeOut.class, resultType = EntityType.Collection, ignoreOut = {"password"})
-    @Override
     @Operation(summary = "获取列表")
     @GetMapping("list")
     @WebLog
-    public R<List<? extends SysUser>> list(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.list(params);
+    public R<List<? extends SysUser>> list(@ParameterObject SysUserQueryDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().queryList(dto, pagination));
     }
 
     /**
@@ -269,7 +274,7 @@ public class SysUserController implements BaseController<SysUser, ISysUserServic
      * @param dto 微信用户信息
      */
     @PutMapping(value = "/addWechatUser")
-    public R<OAuth2UserDTO> addWechatUser(@RequestBody JSONObject dto) {
+    public R<OAuth2UserDTO> addWechatUser(@RequestBody WechatUserCreateDTO dto) {
         return R.data(getBaseService().addWechatUser(dto));
     }
 
@@ -329,7 +334,7 @@ public class SysUserController implements BaseController<SysUser, ISysUserServic
      * @param dto 用户登录成功后的信息 token 等
      */
     @PostMapping(value = "/login")
-    public R<?> login(@RequestBody JSONObject dto) {
+    public R<?> login(@RequestBody UserOnlineLoginDTO dto) {
         return getSysUserOnlineService().login(dto, true) ? R.ok("操作成功！") : R.fail("操作失败！");
     }
 
@@ -339,7 +344,7 @@ public class SysUserController implements BaseController<SysUser, ISysUserServic
      * @param dto 用户登录成功后的信息 token 等
      */
     @PutMapping(value = "/logoff")
-    public R<?> logoff(@RequestBody JSONObject dto) {
+    public R<?> logoff(@RequestBody UserOnlineLogoffDTO dto) {
         return getSysUserOnlineService().logoff(dto, "账号已经登出！") ? R.ok() : R.fail();
     }
 
@@ -359,15 +364,16 @@ public class SysUserController implements BaseController<SysUser, ISysUserServic
     /**
      * 获取在线分页
      *
-     * @param sqlPageParams {@literal sql 查询参数}
+     * @param dto 查询条件
+     * @param pagination 分页参数
      * @return {@code R<IPage<SysUserOnline>>}
      * @author xijieyin <br> 2022/8/5 21:40
      * @since 1.0.0
      */
     @Operation(summary = "获取在线分页")
     @GetMapping("/online/page")
-    public R<IPage<SysUserOnline>> onlinePage(@RequestParam(required = false) Map<String, Object> sqlPageParams) {
-        return R.data(getSysUserOnlineService().onlinePage(sqlPageParams));
+    public R<IPage<SysUserOnline>> onlinePage(@ParameterObject SysUserOnlineFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getSysUserOnlineService().onlinePage(dto, pagination));
     }
 
     /**

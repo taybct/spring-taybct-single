@@ -1,7 +1,10 @@
 package io.github.taybct.module.system.controller;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysPermission;
+import io.github.taybct.api.system.dto.SysPermissionFilterDTO;
 import io.github.taybct.api.system.vo.PermissionGroupVO;
 import io.github.taybct.api.system.vo.PermissionVO;
 import io.github.taybct.common.constants.ServeConstants;
@@ -11,16 +14,17 @@ import io.github.taybct.tool.core.annotation.ApiVersion;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -48,9 +52,8 @@ public class SysPermissionController implements BaseController<SysPermission, IS
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    @Override
-    public R<IPage<? extends SysPermission>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.page(params);
+    public R<IPage<? extends SysPermission>> page(@ParameterObject SysPermissionFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizePage(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")
@@ -130,7 +133,8 @@ public class SysPermissionController implements BaseController<SysPermission, IS
     /**
      * 获取分页(返回菜单信息)
      *
-     * @param sqlPageParams {@literal sql 查询参数}
+     * @param dto 查询条件
+     * @param pagination 分页参数
      * @return {@code R<IPage < PermissionVO>>}
      * @author xijieyin <br> 2022/8/5 21:19
      * @since 1.0.0
@@ -138,7 +142,7 @@ public class SysPermissionController implements BaseController<SysPermission, IS
     @Operation(summary = "获取分页(返回菜单信息)")
     @GetMapping("pageWithMenu")
     @WebLog
-    public R<IPage<PermissionVO>> pageWithMenu(@RequestParam(required = false) Map<String, Object> sqlPageParams) {
-        return R.data(getBaseService().pageWithMenu(sqlPageParams));
+    public R<IPage<PermissionVO>> pageWithMenu(@ParameterObject SysPermissionFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().pageWithMenu(dto, pagination));
     }
 }

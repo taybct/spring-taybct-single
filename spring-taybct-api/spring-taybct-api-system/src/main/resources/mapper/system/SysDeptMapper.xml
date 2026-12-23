@@ -49,7 +49,7 @@
         and(
         <trim prefixOverrides="or">
             <!-- 按用户过滤 -->
-            <if test="dto.filterByUser == 1">
+            <if test="params.filterByUser == 1">
                 EXISTS (
                 SELECT 1 FROM sys_user_dept sud
                 left join sys_dept sdi on sdi.is_deleted = 0 and sud.dept_id = sdi.id
@@ -57,34 +57,34 @@
                 and (
                 sud.dept_id = sd.id
                 <if test="_db_type_db_ == 'postgresql'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or CAST(sud.dept_id as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         OR CAST(sd.id AS VARCHAR) = ANY(STRING_TO_ARRAY(sdi.pid_all, ',') )
                     </if>
                 </if>
                 <if test="_db_type_db_ == 'mysql'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or FIND_IN_SET(sud.dept_id,sd.pid_all)
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         or FIND_IN_SET(sd.id,sdi.pid_all)
                     </if>
                 </if>
                 <if test="_db_type_db_ == 'sqlite'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or ',' || sd.pid_all || ',' like '%,' || sud.dept_id || ',%'
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         or ',' || sd.pid_all || ',' like '%,' || sd.id || ',%'
                     </if>
                 </if>
                 <if test="_db_type_db_ == 'oracle'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or INSTR(sd.pid_all, TO_CHAR(sud.dept_id))>0
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         or INSTR(sdi.pid_all, TO_CHAR(sd.id))>0
                     </if>
                 </if>
@@ -92,7 +92,7 @@
                 )
             </if>
             <!-- 按角色过滤 -->
-            <if test="dto.filterByRole == 1">
+            <if test="params.filterByRole == 1">
                 or EXISTS(
                 select 1 from sys_role_dept srd
                 LEFT JOIN sys_dept sdi on sdi.is_deleted = 0 and srd.dept_id = sdi.ID
@@ -104,34 +104,34 @@
                 and (
                 srd.dept_id = sd.id
                 <if test="_db_type_db_ == 'postgresql'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or CAST(srd.dept_id as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         OR CAST(sd.id AS VARCHAR) = ANY(STRING_TO_ARRAY(sdi.pid_all, ',') )
                     </if>
                 </if>
                 <if test="_db_type_db_ == 'mysql'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or FIND_IN_SET(srd.dept_id,sd.pid_all)
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         or FIND_IN_SET(sd.id,sdi.pid_all)
                     </if>
                 </if>
                 <if test="_db_type_db_ == 'sqlite'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or ',' || sd.pid_all || ',' like '%,' || srd.dept_id || ',%'
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         or ',' || sd.pid_all || ',' like '%,' || sd.id || ',%'
                     </if>
                 </if>
                 <if test="_db_type_db_ == 'oracle'">
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         or INSTR(sd.pid_all, TO_CHAR(srd.dept_id))>0
                     </if>
-                    <if test="dto.includeParents != null and dto.includeParents == 1">
+                    <if test="params.includeParents != null and params.includeParents == 1">
                         or INSTR(sdi.pid_all, TO_CHAR(sd.id))>0
                     </if>
                 </if>
@@ -162,7 +162,7 @@
                     OR ( strpos( sd.pid_all, #{deptFilter} ) ) &gt; 0
                 )
             </if>
-            <if test="isRoot != 1 and authorities!=null and authorities.size!=0 and dto.filterByUser != null and dto.filterByRole != null">
+            <if test="isRoot != 1 and authorities!=null and authorities.size!=0 and params.filterByUser != null and params.filterByRole != null">
                 <include refid="Auth_Condition"/>
             </if>
         </where>
@@ -173,53 +173,53 @@
         from sys_dept sd
         <where>
             sd.is_deleted = 0
-            <if test="dto.pid != null">
+            <if test="params.pid != null">
                 -- 指定部门查询，要把当前部门，和当前部门下的所有子集都查询出来
-                and (sd.pid = #{dto.pid}
-                <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                and (sd.pid = #{params.pid}
+                <if test="params.includeChildren != null and params.includeChildren == 1">
                     <if test="_db_type_db_ == 'postgresql'">
-                        or CAST(#{dto.pid} as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
+                        or CAST(#{params.pid} as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
                     </if>
                     <if test="_db_type_db_ == 'mysql'">
-                        or FIND_IN_SET(#{dto.pid},sd.pid_all)
+                        or FIND_IN_SET(#{params.pid},sd.pid_all)
                     </if>
                     <if test="_db_type_db_ == 'sqlite'">
-                        or ',' || sd.pid_all || ',' like '%,' || dto.pid || ',%'
+                        or ',' || sd.pid_all || ',' like '%,' || params.pid || ',%'
                     </if>
                     <if test="_db_type_db_ == 'oracle'">
-                        or INSTR(sd.pid_all, TO_CHAR(#{dto.pid}))>0
+                        or INSTR(sd.pid_all, TO_CHAR(#{params.pid}))>0
                     </if>
                 </if>
                 )
             </if>
-            <if test="isRoot != 1 and authorities!=null and authorities.size!=0 and dto.filterByUser != null and dto.filterByRole != null">
+            <if test="isRoot != 1 and authorities!=null and authorities.size!=0 and params.filterByUser != null and params.filterByRole != null">
                 <include refid="Auth_Condition"/>
             </if>
-            <if test="dto.name != null">
+            <if test="params.name != null">
                 <choose>
                     <when test="_db_type_db_ == 'sqlite'">
-                        and sd.name like '%' || #{dto.name} || '%'
+                        and sd.name like '%' || #{params.name} || '%'
                     </when>
                     <otherwise>
-                        and sd.name like concat(concat('%',#{dto.name}),'%')
+                        and sd.name like concat(concat('%',#{params.name}),'%')
                     </otherwise>
                 </choose>
             </if>
-            <if test="dto.code != null">
+            <if test="params.code != null">
                 <choose>
                     <when test="_db_type_db_ == 'sqlite'">
-                        and sd.code like '%' || #{dto.code}
+                        and sd.code like '%' || #{params.code}
                     </when>
                     <otherwise>
-                        and sd.code like concat('%',#{dto.code})
+                        and sd.code like concat('%',#{params.code})
                     </otherwise>
                 </choose>
             </if>
-            <if test="dto.type != null">
-                and sd.type = #{dto.type}
+            <if test="params.type != null">
+                and sd.type = #{params.type}
             </if>
         </where>
-        <if test="pageOrder != null">
+        <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
             order by ${pageOrder}
         </if>
     </select>

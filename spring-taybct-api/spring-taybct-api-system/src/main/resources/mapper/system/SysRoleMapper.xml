@@ -79,40 +79,40 @@
                 #{code}
             </foreach>
         </if>
-        <if test="dto.isCreateByLoginUser != null">
+        <if test="params.isCreateByLoginUser != null">
             and sr.create_user
             <choose>
-                <when test="dto.isCreateByLoginUser == 1">=</when>
+                <when test="params.isCreateByLoginUser == 1">=</when>
                 <otherwise><![CDATA[<>]]></otherwise>
             </choose>
             #{operator}
         </if>
         <!--如果不是 ROOT ，或者说是指定要过滤就需要过滤， ROOT 就不需要过滤-->
-        <!--<if test="(isRoot != 1 and authorities!=null and authorities.size!=0) or dto.deptId != null">
+        <!--<if test="(isRoot != 1 and authorities!=null and authorities.size!=0) or params.deptId != null">
             and (
             EXISTS(
             select 1 from sys_role_dept srdu
             left join sys_dept sd on sd.is_deleted = 0 and srdu.dept_id = sd.id
             <where>
                 srdu.role_id = sr.id
-                <if test="dto.deptId != null">
+                <if test="params.deptId != null">
                     &#45;&#45; 指定部门查询，要把当前部门，和当前部门下的所有子集都查询出来
                     and (
-                    sd.id = #{dto.deptId}
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    sd.id = #{params.deptId}
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         <if test="_db_type_db_ == 'postgresql'">
-                            or CAST(#{dto.deptId} as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
+                            or CAST(#{params.deptId} as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
                         </if>
                         <if test="_db_type_db_ == 'mysql'">
-                            or FIND_IN_SET(#{dto.deptId},sd.pid_all)
+                            or FIND_IN_SET(#{params.deptId},sd.pid_all)
                         </if>
                         <if test="_db_type_db_ == 'oracle'">
-                            or INSTR(sd.pid_all, TO_CHAR(#{dto.deptId}))>0
+                            or INSTR(sd.pid_all, TO_CHAR(#{params.deptId}))>0
                         </if>
                     </if>
                     )
                 </if>
-                <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                <if test="params.includeChildren != null and params.includeChildren == 1">
                     &lt;!&ndash;这里是为了限制角色可以被关联查询的部门的范围&ndash;&gt;
                     <include refid="mapper.io.github.taybct.api.system.SysDeptMapper.Auth_Condition"/>
                 </if>
@@ -120,26 +120,43 @@
             )
             )
         </if>-->
-        <!--如果是传入的参数是 params 可以这样写来获取到 map 里面的参数，当然，在这之前要做驼峰转下划线处理-->
-        <foreach collection="params.keys" item="k" index="index" open=" and " separator="and">
-            <if test="null != params[k]">
-                <choose>
-                    <when test="k=='name' or k=='name'">
-                        <choose>
-                            <when test="_db_type_db_ == 'sqlite'">
-                                sr.${k} like '%' || #{params.${k}} || '%'
-                            </when>
-                            <otherwise>
-                                sr.${k} like concat(concat('%',#{params.${k}}),'%')
-                            </otherwise>
-                        </choose>
-                    </when>
-                    <otherwise>
-                        sr.${k} = #{params.${k}}
-                    </otherwise>
-                </choose>
-            </if>
-        </foreach>
+        <if test="params.name != null">
+            <choose>
+                <when test="_db_type_db_ == 'sqlite'">
+                    and sr.name like '%' || #{params.name} || '%'
+                </when>
+                <otherwise>
+                    and sr.name like concat(concat('%',#{params.name}),'%')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="params.id != null">
+            and sr.id = #{params.id}
+        </if>
+        <if test="params.createUser != null">
+            and sr.create_user = #{params.createUser}
+        </if>
+        <if test="params.createTime != null">
+            and sr.create_time &gt;= #{params.createTime}
+        </if>
+        <if test="params.updateUser != null">
+            and sr.update_user = #{params.updateUser}
+        </if>
+        <if test="params.updateTime != null">
+            and sr.update_time &gt;= #{params.updateTime}
+        </if>
+        <if test="params.isDeleted != null">
+            and sr.is_deleted = #{params.isDeleted}
+        </if>
+        <if test="params.uniqueKey != null">
+            and sr.unique_key = #{params.uniqueKey}
+        </if>
+        <if test="params.code != null">
+            and sr.code = #{params.code}
+        </if>
+        <if test="params.status != null">
+            and sr.status = #{params.status}
+        </if>
     </sql>
 
     <select id="countQuery" resultType="java.lang.Long">
@@ -154,7 +171,7 @@
 
                 <if test="_db_type_db_ == 'mysql' or _db_type_db_ == 'sqlite' or _db_type_db_ == 'postgresql'">
                     <include refid="base_query"/>
-                    <if test="pageOrder != null">
+                    <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                         order by ${pageOrder}
                     </if>
                     limit #{size} offset #{offset}
@@ -165,7 +182,7 @@
                     SELECT rownum rn,offset_end.* FROM (
 
                     <include refid="base_query"/>
-                    <if test="pageOrder != null">
+                    <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                         order by ${pageOrder}
                     </if>
 
@@ -176,7 +193,7 @@
             </when>
             <otherwise>
                 <include refid="base_query"/>
-                <if test="pageOrder != null">
+                <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                     order by ${pageOrder}
                 </if>
             </otherwise>

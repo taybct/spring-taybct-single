@@ -1,5 +1,6 @@
 package io.github.taybct.api.system.mapper;
 
+
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.taybct.api.system.domain.SysRole;
@@ -7,7 +8,6 @@ import io.github.taybct.api.system.dto.SysRoleQueryDTO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -47,8 +47,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      * @param operator    操作者的 id
      * @param root        超级管理员的角色 code ，这个是默认的
      * @param admin       管理员的角色 code ，这个是默认的
-     * @param params      查询参数
-     * @param dto         查询参数
+     * @param params         查询参数
      * @param authorities 用户权限
      * @param isRoot      是否是 ROOT 角色
      * @param isAdmin     是否是 ADMIN 角色
@@ -60,8 +59,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             , @Param("operator") Long operator
             , @Param("root") String root
             , @Param("admin") String admin
-            , @Param("params") Map<String, Object> params
-            , @Param("dto") SysRoleQueryDTO dto
+            , @Param("params") SysRoleQueryDTO params
             , @Param("authorities") Set<String> authorities
             , @Param("isRoot") Integer isRoot
             , @Param("isAdmin") Integer isAdmin);
@@ -73,11 +71,10 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      * @param operator    操作者的 id
      * @param root        超级管理员的角色 code ，这个是默认的
      * @param admin       管理员的角色 code ，这个是默认的
-     * @param params      查询参数
      * @param offset      查询起始位置
      * @param size        大小
      * @param pageOrder   排序字段
-     * @param dto         查询参数
+     * @param params         查询参数
      * @param authorities 用户权限
      * @param isRoot      是否是 ROOT 角色
      * @param isAdmin     是否是 ADMIN 角色
@@ -89,11 +86,10 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             , @Param("operator") Long operator
             , @Param("root") String root
             , @Param("admin") String admin
-            , @Param("params") Map<String, Object> params
             , @Param("offset") Long offset
             , @Param("size") Long size
             , @Param("pageOrder") String pageOrder
-            , @Param("dto") SysRoleQueryDTO dto
+            , @Param("params") SysRoleQueryDTO params
             , @Param("authorities") Set<String> authorities
             , @Param("isRoot") Integer isRoot
             , @Param("isAdmin") Integer isAdmin);

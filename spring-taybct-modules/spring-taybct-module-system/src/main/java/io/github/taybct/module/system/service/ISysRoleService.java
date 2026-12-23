@@ -1,7 +1,11 @@
 package io.github.taybct.module.system.service;
 
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysRole;
+import io.github.taybct.api.system.dto.SysRoleQueryDTO;
 import io.github.taybct.tool.core.bean.service.IBaseService;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 
 import java.util.List;
 
@@ -13,6 +17,10 @@ import java.util.List;
  * @since 1.0.0
  */
 public interface ISysRoleService extends IBaseService<SysRole> {
+
+    IPage<SysRole> queryPage(SysRoleQueryDTO dto, SqlPageParams pageParams);
+
+    List<SysRole> queryList(SysRoleQueryDTO dto, SqlPageParams pageParams);
     /**
      * 取角色列表（过滤出只有当前登录角色拥有的）
      *

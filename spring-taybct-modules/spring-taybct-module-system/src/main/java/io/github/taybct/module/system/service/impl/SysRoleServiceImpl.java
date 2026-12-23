@@ -1,6 +1,7 @@
 package io.github.taybct.module.system.service.impl;
 
-import cn.hutool.core.convert.Convert;
+
+
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -23,7 +24,6 @@ import io.github.taybct.tool.core.constant.ISysParamsObtainService;
 import io.github.taybct.tool.core.exception.def.BaseException;
 import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.ResultCode;
-import io.github.taybct.tool.core.util.MyBatisUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.stereotype.Service;
@@ -53,10 +53,14 @@ public class SysRoleServiceImpl extends BaseServiceImpl<SysRoleMapper, SysRole>
 
     @Override
     public List<SysRole> customizeList(Map<String, Object> params) {
+        return queryList(JSONObject.parseObject(JSONObject.toJSONString(params), SysRoleQueryDTO.class), SqlPageParams.of(params));
+    }
+
+    @Override
+    public List<SysRole> queryList(SysRoleQueryDTO dto, SqlPageParams pageParams) {
         AtomicReference<List<SysRole>> result = new AtomicReference<>(Collections.emptyList());
-        IPage<SysRole> page = customizeQueryPage(params);
-        SysRoleQueryDTO dto = JSONObject.parseObject(JSONObject.toJSONString(params), SysRoleQueryDTO.class);
-        getSysRoles(dto, params, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
+        IPage<SysRole> page = pageParams.allowedSort(SysRole.class).genPage();
+        getSysRoles(dto, pageParams, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
             result.set(sysUsers);
         });
         return result.get();
@@ -64,9 +68,13 @@ public class SysRoleServiceImpl extends BaseServiceImpl<SysRoleMapper, SysRole>
 
     @Override
     public IPage<SysRole> customizePage(Map<String, Object> params) {
-        IPage<SysRole> page = customizeQueryPage(params);
-        SysRoleQueryDTO dto = JSONObject.parseObject(JSONObject.toJSONString(params), SysRoleQueryDTO.class);
-        getSysRoles(dto, params, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
+        return queryPage(JSONObject.parseObject(JSONObject.toJSONString(params), SysRoleQueryDTO.class), SqlPageParams.of(params));
+    }
+
+    @Override
+    public IPage<SysRole> queryPage(SysRoleQueryDTO dto, SqlPageParams pageParams) {
+        IPage<SysRole> page = pageParams.allowedSort(SysRole.class).genPage();
+        getSysRoles(dto, pageParams, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
             page.setTotal(total);
             page.setRecords(sysUsers);
         });
@@ -85,24 +93,14 @@ public class SysRoleServiceImpl extends BaseServiceImpl<SysRoleMapper, SysRole>
      * @see BiConsumer
      * @since 1.0.4
      */
-    private void getSysRoles(SysRoleQueryDTO dto, Map<String, Object> sqlPageParams, Long current, Long size, BiConsumer<Long, List<SysRole>> result) {
-        String pageOrder = SqlPageParams.of(sqlPageParams).allowedSort(SysRole.class).getPageOrder();
-        SysRole convert = Convert.convert(SysRole.class, dto);
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(convert));
-        params.remove("expansion");
-        params.remove("isCreateByLoginUser");
-        params.remove("filterByUser");
-        params.remove("filterByRole");
-        params.remove("includeParents");
-        params.remove("includeChildren");
-        params.remove("deptId");
+    private void getSysRoles(SysRoleQueryDTO dto, SqlPageParams sqlPageParams, Long current, Long size, BiConsumer<Long, List<SysRole>> result) {
+        String pageOrder = sqlPageParams.allowedSort(SysRole.class).getPageOrder();
         ILoginUser loginUser = securityUtil.getLoginUser();
         List<SysRole> list = Collections.emptyList();
         long count = baseMapper.countQuery(loginUser.getTenantId()
                 , loginUser.getUserId()
                 , ROLE.ROOT
                 , ROLE.ADMIN
-                , params
                 , dto
                 , loginUser.checkAuthorities()
                 , loginUser.hasRootRole()
@@ -112,7 +110,6 @@ public class SysRoleServiceImpl extends BaseServiceImpl<SysRoleMapper, SysRole>
                     , loginUser.getUserId()
                     , ROLE.ROOT
                     , ROLE.ADMIN
-                    , MyBatisUtil.humpToUnderline(params)
                     , Optional.ofNullable(current).map(c -> (c - 1) * size).orElse(null)
                     , size
                     , pageOrder

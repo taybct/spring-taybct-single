@@ -1,11 +1,13 @@
 package io.github.taybct.module.system.service.impl;
 
+
+
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.taybct.api.system.domain.SysDept;
+import io.github.taybct.api.system.dto.DeptUserTreeFilterDTO;
 import io.github.taybct.api.system.dto.SysDeptQueryDTO;
 import io.github.taybct.api.system.mapper.SysDeptMapper;
 import io.github.taybct.api.system.vo.DeptUserTreeVO;
@@ -36,11 +38,11 @@ public class SysDeptServiceImpl extends BaseServiceImpl<SysDeptMapper, SysDept>
         implements ISysDeptService {
 
     @Override
-    public List<DeptUserTreeVO> deptUserTreeByCondition(JSONObject dto, boolean makeTree, boolean includeUser) {
-        if (!dto.containsKey("keyWord")) {
+    public List<DeptUserTreeVO> deptUserTreeByCondition(DeptUserTreeFilterDTO dto, boolean makeTree, boolean includeUser) {
+        String keyWord = dto.getKeyWord();
+        if (keyWord == null) {
             return new ArrayList<>();
         }
-        String keyWord = dto.getString("keyWord");
         List<Long> deptId = getBaseMapper().selectList(Wrappers.<SysDept>lambdaQuery()
                         .select(SysDept::getId)
                         .like(SysDept::getName, keyWord))

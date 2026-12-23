@@ -1,8 +1,10 @@
 package io.github.taybct.module.system.service;
 
-import com.alibaba.fastjson2.JSONObject;
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysDept;
+import io.github.taybct.api.system.dto.DeptUserTreeFilterDTO;
 import io.github.taybct.api.system.dto.SysDeptQueryDTO;
 import io.github.taybct.api.system.vo.DeptUserTreeVO;
 import io.github.taybct.api.system.vo.SysDeptTreeVO;
@@ -28,7 +30,7 @@ public interface ISysDeptService extends IBaseService<SysDept> {
      * @param includeUser 是否包含搜索用户
      * @return 结果列表
      */
-    List<DeptUserTreeVO> deptUserTreeByCondition(JSONObject dto, boolean makeTree, boolean includeUser);
+    List<DeptUserTreeVO> deptUserTreeByCondition(DeptUserTreeFilterDTO dto, boolean makeTree, boolean includeUser);
 
     /**
      * 部门和用户一起的树

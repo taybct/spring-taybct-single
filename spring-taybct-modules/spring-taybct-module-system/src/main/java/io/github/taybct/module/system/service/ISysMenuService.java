@@ -1,10 +1,13 @@
 package io.github.taybct.module.system.service;
 
+
 import io.github.taybct.api.system.domain.SysMenu;
+import io.github.taybct.api.system.dto.SysMenuQueryDTO;
 import io.github.taybct.api.system.vo.RouterPerm;
 import io.github.taybct.api.system.vo.RouterVO;
 import io.github.taybct.api.system.vo.SysMenuVO;
 import io.github.taybct.tool.core.bean.service.IBaseService;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 
 import java.util.List;
 import java.util.Map;
@@ -28,6 +31,8 @@ public interface ISysMenuService extends IBaseService<SysMenu> {
      * @since 1.0.0
      */
     List<SysMenuVO> list(Map<String, Object> sqlPageParams);
+
+    List<SysMenuVO> list(SysMenuQueryDTO dto, SqlPageParams pageParams);
 
     /**
      * 根据角色 code 获取权限列表

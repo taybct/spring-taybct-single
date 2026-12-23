@@ -141,31 +141,75 @@
                 </foreach>
                 )
             </if>
-            <!--如果是传入的参数是 params 可以这样写来获取到 map 里面的参数，当然，在这之前要做驼峰转下划线处理-->
-            <foreach collection="params.keys" item="k" index="index" open=" and " separator="and">
-                <if test="null != params[k]">
-                    <choose>
-                        <when test="k=='name'">
-                            <choose>
-                                <when test="_db_type_db_ == 'sqlite'">
-                                    sm.${k} like '%' || #{params.${k}} || '%'
-                                </when>
-                                <otherwise>
-                                    sm.${k} like concat(concat('%',#{params.${k}}),'%')
-                                </otherwise>
-                            </choose>
-                        </when>
-                        <when test="k=='parent_id' and _db_type_db_ == 'postgresql'">
-                            sm.${k} = CAST(#{params.${k}} AS BIGINT)
-                        </when>
-                        <otherwise>
-                            sm.${k} = #{params.${k}}
-                        </otherwise>
-                    </choose>
-                </if>
-            </foreach>
+            <if test="params.name != null">
+                <choose>
+                    <when test="_db_type_db_ == 'sqlite'">
+                        and sm.name like '%' || #{params.name} || '%'
+                    </when>
+                    <otherwise>
+                        and sm.name like concat(concat('%',#{params.name}),'%')
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.id != null">
+                and sm.id = #{params.id}
+            </if>
+            <if test="params.createUser != null">
+                and sm.create_user = #{params.createUser}
+            </if>
+            <if test="params.createTime != null">
+                and sm.create_time &gt;= #{params.createTime}
+            </if>
+            <if test="params.updateUser != null">
+                and sm.update_user = #{params.updateUser}
+            </if>
+            <if test="params.updateTime != null">
+                and sm.update_time &gt;= #{params.updateTime}
+            </if>
+            <if test="params.isDeleted != null">
+                and sm.is_deleted = #{params.isDeleted}
+            </if>
+            <if test="params.parentId != null">
+                and sm.parent_id = #{params.parentId}
+            </if>
+            <if test="params.alwaysShow != null">
+                and sm.always_show = #{params.alwaysShow}
+            </if>
+            <if test="params.props != null">
+                and sm.props = #{params.props}
+            </if>
+            <if test="params.routeName != null">
+                and sm.route_name = #{params.routeName}
+            </if>
+            <if test="params.routePath != null">
+                and sm.route_path = #{params.routePath}
+            </if>
+            <if test="params.component != null">
+                and sm.component = #{params.component}
+            </if>
+            <if test="params.redirect != null">
+                and sm.redirect = #{params.redirect}
+            </if>
+            <if test="params.isCache != null">
+                and sm.is_cache = #{params.isCache}
+            </if>
+            <if test="params.menuType != null">
+                and sm.menu_type = #{params.menuType}
+            </if>
+            <if test="params.hidden != null">
+                and sm.hidden = #{params.hidden}
+            </if>
+            <if test="params.status != null">
+                and sm.status = #{params.status}
+            </if>
+            <if test="params.icon != null">
+                and sm.icon = #{params.icon}
+            </if>
+            <if test="params.isBlank != null">
+                and sm.is_blank = #{params.isBlank}
+            </if>
         </where>
-        <if test="pageOrder != null">
+        <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
             order by ${pageOrder}
         </if>
     </select>

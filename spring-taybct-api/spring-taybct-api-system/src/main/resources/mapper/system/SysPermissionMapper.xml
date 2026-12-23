@@ -102,11 +102,11 @@
         p.update_time
         from sys_permission p
         <!--权限控制，如果不是 root 用户，就要做限制-->
-        <if test="params.isRoot != 1 and params.authorities!=null and params.authorities.size!=0">
+        <if test="isRoot != 1 and authorities!=null and authorities.size!=0">
             left join sys_role_permission rp on p.id = rp.permission_id
             LEFT JOIN sys_role r ON rp.role_id = r.id and r.status = 1 and r.is_deleted = 0
             where r.code IN
-            <foreach collection="params.authorities" item="code" open="(" separator="," close=")" index="index">
+            <foreach collection="authorities" item="code" open="(" separator="," close=")" index="index">
                 #{code}
             </foreach>
         </if>
@@ -137,8 +137,8 @@
             <if test="params.name != null and params.name != ''">
                 and sp.name = #{params.name}
             </if>
-            <if test="params.uslPerm != null and params.uslPerm != ''">
-                and sp.url_perm = #{params.uslPerm}
+            <if test="params.urlPerm != null and params.urlPerm != ''">
+                and sp.url_perm = #{params.urlPerm}
             </if>
             <if test="params.btnPerm != null and params.btnPerm != ''">
                 and sp.btn_perm = #{params.btnPerm}

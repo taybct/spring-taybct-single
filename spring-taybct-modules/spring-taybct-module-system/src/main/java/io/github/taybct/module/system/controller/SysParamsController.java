@@ -1,7 +1,10 @@
 package io.github.taybct.module.system.controller;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysParams;
+import io.github.taybct.api.system.dto.SysParamsFilterDTO;
 import io.github.taybct.api.system.vo.SysParamsVO;
 import io.github.taybct.common.constants.ServeConstants;
 import io.github.taybct.module.system.service.ISysParamsService;
@@ -12,6 +15,7 @@ import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
 import io.github.taybct.tool.core.enums.EntityType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,6 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.*;
 
@@ -54,10 +59,9 @@ public class SysParamsController implements BaseController<SysParams, ISysParams
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    @Override
     @SafeConvert(safeOut = SysParamsVO.class, resultType = EntityType.Page)
-    public R<IPage<? extends SysParams>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.page(params);
+    public R<IPage<? extends SysParams>> page(@ParameterObject SysParamsFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizePage(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")
