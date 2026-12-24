@@ -72,8 +72,8 @@ dependencies {
     // PKI 登录
     api 'io.github.taybct:spring-taybct-tool-pki'
 
-    // websocket
-    api 'io.github.taybct:spring-taybct-admin-websocket:${findProperty('taybct-project.dynamic-datasource.version')}'
+    // websocket（内部模块，与 run/pom.xml 的 spring-taybct-admin-websocket 依赖对应）
+    api project(':spring-taybct-admin:spring-taybct-admin-websocket')
 
     // mvc websocket（排除tomcat，使用undertow）
     api("org.springframework.boot:spring-boot-starter-websocket:${findProperty('taybct-project.spring-boot.version')}") {

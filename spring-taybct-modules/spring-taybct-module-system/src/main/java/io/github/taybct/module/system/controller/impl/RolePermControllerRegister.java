@@ -22,7 +22,7 @@ import io.github.taybct.module.system.service.ISysRolePermissionService;
 import io.github.taybct.tool.core.annotation.ApiLog;
 import io.github.taybct.tool.core.constant.OperateType;
 import io.github.taybct.tool.core.result.R;
-import io.github.taybct.tool.core.util.MyBatisUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,7 +58,7 @@ public class RolePermControllerRegister implements IRolePermController {
      */
     @Override
     public R<List<SysRolePermission>> list(SysRolePermission dto) {
-        return R.data(getSysRolePermissionService().list(MyBatisUtil.genQueryWrapper(dto, null)));
+        return R.data(getSysRolePermissionService().list(new QueryWrapper<>(dto)));
     }
 
     /**

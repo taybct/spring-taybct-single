@@ -26,9 +26,8 @@ import io.github.taybct.module.system.service.ISysDeptService;
 import io.github.taybct.module.system.service.ISysRoleDeptService;
 import io.github.taybct.module.system.service.ISysUserDeptService;
 import io.github.taybct.tool.core.annotation.WebLog;
-import io.github.taybct.tool.core.request.SqlQueryParams;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
-import io.github.taybct.tool.core.util.MyBatisUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -88,11 +87,11 @@ public class SysDeptControllerRegister implements ISysDeptController {
 
     @WebLog
     @Override
-    public R<List<SysUserDept>> getUserDept(@RequestBody SysUserDept dto, SqlQueryParams sqlQueryParams) {
-        Page<SysUserDept> page = MyBatisUtil.genPage(sqlQueryParams);
+    public R<List<SysUserDept>> getUserDept(@RequestBody SysUserDept dto, SqlPageParams sqlPageParams) {
+        Page<SysUserDept> page = sqlPageParams.genPage();
         // 这里不查询页数
         page.setSearchCount(false);
-        return R.data(getSysUserDeptService().page(page, MyBatisUtil.genQueryWrapper(dto, sqlQueryParams)).getRecords());
+        return R.data(getSysUserDeptService().page(page, sqlPageParams.genQueryWrapper(dto)).getRecords());
     }
 
     @WebLog
@@ -103,11 +102,11 @@ public class SysDeptControllerRegister implements ISysDeptController {
 
     @WebLog
     @Override
-    public R<List<SysRoleDept>> getRoleDept(@RequestBody SysRoleDept dto, SqlQueryParams sqlQueryParams) {
-        Page<SysRoleDept> page = MyBatisUtil.genPage(sqlQueryParams);
+    public R<List<SysRoleDept>> getRoleDept(@RequestBody SysRoleDept dto, SqlPageParams sqlPageParams) {
+        Page<SysRoleDept> page = sqlPageParams.genPage();
         // 这里不查询页数
         page.setSearchCount(false);
-        return R.data(getSysRoleDeptService().page(page, MyBatisUtil.genQueryWrapper(dto, sqlQueryParams)).getRecords());
+        return R.data(getSysRoleDeptService().page(page, sqlPageParams.genQueryWrapper(dto)).getRecords());
     }
 
     @WebLog

@@ -28,7 +28,7 @@ import io.github.taybct.tool.core.annotation.ApiVersion;
 import io.github.taybct.tool.core.annotation.RestControllerRegister;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.QueryBaseController;
-import io.github.taybct.tool.core.request.SqlQueryParams;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.github.taybct.tool.core.util.CollectionSortUtil;
 import io.github.taybct.tool.core.util.tree.TreeUtil;
@@ -80,7 +80,7 @@ public interface ISysDeptController extends QueryBaseController<SysDept, ISysDep
     @Operation(summary = "获取分页")
     @PostMapping("page")
     @WebLog
-    default R<IPage<? extends SysDept>> page(@RequestBody SysDeptQueryDTO dto, SqlQueryParams sqlQueryParams) {
+    default R<IPage<? extends SysDept>> page(@RequestBody SysDeptQueryDTO dto, SqlPageParams sqlPageParams) {
 //        return R.data(getBaseService().page(dto, MyBatisUtil.genPage(sqlQueryParams), sqlQueryParams));
         // do nothing
         return null;
@@ -90,7 +90,7 @@ public interface ISysDeptController extends QueryBaseController<SysDept, ISysDep
     @PostMapping("list")
     @WebLog
     @Override
-    default R<List<? extends SysDept>> list(@RequestBody SysDeptQueryDTO dto, SqlQueryParams sqlQueryParams) {
+    default R<List<? extends SysDept>> list(@RequestBody SysDeptQueryDTO dto, SqlPageParams sqlPageParams) {
 //        Page<SysDept> page = MyBatisUtil.genPage(sqlQueryParams);
 //        // 不查询 count
 //        page.setSearchCount(false);
@@ -102,7 +102,7 @@ public interface ISysDeptController extends QueryBaseController<SysDept, ISysDep
     @Operation(summary = "获取用户与部门关联的列表")
     @PostMapping("user")
     @WebLog
-    R<List<SysUserDept>> getUserDept(@RequestBody SysUserDept dto, SqlQueryParams sqlQueryParams);
+    R<List<SysUserDept>> getUserDept(@RequestBody SysUserDept dto, SqlPageParams sqlPageParams);
 
     @Operation(summary = "更新用户与部门关联的列表")
     @PutMapping("user")
@@ -112,7 +112,7 @@ public interface ISysDeptController extends QueryBaseController<SysDept, ISysDep
     @Operation(summary = "获取角色与部门关联的列表")
     @PostMapping("role")
     @WebLog
-    R<List<SysRoleDept>> getRoleDept(@RequestBody SysRoleDept dto, SqlQueryParams sqlQueryParams);
+    R<List<SysRoleDept>> getRoleDept(@RequestBody SysRoleDept dto, SqlPageParams sqlPageParams);
 
     @Operation(summary = "更新角色与部门关联的列表")
     @PutMapping("role")

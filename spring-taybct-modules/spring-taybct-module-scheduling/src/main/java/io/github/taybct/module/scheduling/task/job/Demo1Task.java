@@ -22,7 +22,7 @@ import io.github.taybct.module.scheduling.service.IScheduledLogService;
 import io.github.taybct.tool.core.annotation.Scheduler;
 import io.github.taybct.tool.core.constant.DateConstants;
 import io.github.taybct.tool.core.message.IMessageSendService;
-import io.github.taybct.tool.core.util.StringPool;
+import com.baomidou.mybatisplus.core.toolkit.StringPool;
 import io.github.taybct.tool.core.websocket.enums.MessageUserType;
 import io.github.taybct.tool.core.websocket.support.MessageUser;
 import io.github.taybct.tool.core.websocket.support.WSR;
