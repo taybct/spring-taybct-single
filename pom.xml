@@ -6,7 +6,7 @@
 
     <groupId>io.github.taybct</groupId>
     <artifactId>spring-taybct</artifactId>
-    <version>3.5.6</version>
+    <version>3.5.7</version>
     <name>Spring TayBct</name>
     <description>Spring TayBct</description>
     <url>https://github.com/taybct/spring-taybct</url>
@@ -68,7 +68,7 @@
         <!--项目打包编码设置-->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--基础工具版本-->
-        <spring-taybct-tools.version>3.5.6</spring-taybct-tools.version>
+        <spring-taybct-tools.version>3.5.7</spring-taybct-tools.version>
         <!--spring boot 版本依赖-->
         <spring-boot.version>3.5.16</spring-boot.version>
 
