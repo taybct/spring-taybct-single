@@ -12,7 +12,7 @@ dependencies {
     api ('io.github.taybct:spring-taybct-tool-launch')
 
     // 微服务依赖（内部模块，核心依赖）
-    api ('io.github.taybct:spring-taybct-tool-cloud')
+    compileOnly ('io.github.taybct:spring-taybct-tool-cloud')
 
     // 通用工具（内部模块，核心依赖，保留带版本的声明，避免重复）
     api project(':spring-taybct-common')

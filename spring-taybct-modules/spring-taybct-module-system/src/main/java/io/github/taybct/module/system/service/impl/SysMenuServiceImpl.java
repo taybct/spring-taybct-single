@@ -16,6 +16,8 @@
 
 package io.github.taybct.module.system.service.impl;
 
+
+
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -36,7 +38,6 @@ import io.github.taybct.tool.core.constant.ISysParamsObtainService;
 import io.github.taybct.tool.core.exception.def.BaseException;
 import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.ResultCode;
-import io.github.taybct.tool.core.util.MyBatisUtil;
 import io.github.taybct.tool.core.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -65,17 +66,19 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu>
 
     @Override
     public List<SysMenuVO> list(Map<String, Object> sqlPageParams) {
-        String pageOrder = SqlPageParams.of(sqlPageParams).allowedSort(SysMenuVO.class).getPageOrder();
+        return list(JSONObject.parseObject(JSONObject.toJSONString(sqlPageParams), SysMenuQueryDTO.class),
+                SqlPageParams.of(sqlPageParams));
+    }
+
+    @Override
+    public List<SysMenuVO> list(SysMenuQueryDTO dto, SqlPageParams pageParams) {
+        String pageOrder = pageParams.allowedSort(SysMenuVO.class).getPageOrder();
         Set<String> authorities = checkAuthorities();
-        SysMenuQueryDTO dto = JSONObject.parseObject(JSONObject.toJSONString(sqlPageParams), SysMenuQueryDTO.class);
         // 编辑的时候回显，需要反查这个树回来
         Long permCheckId = Convert.convert(Long.class, dto.getPermCheckId(), -1L);
         SysMenu sysMenu;
         // 所有的父级的 id ，用于做过滤
         Set<Long> parentIds;
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(dto));
-        params.remove("permCheckId");
-        params.remove("expansion");
         if (permCheckId != null && permCheckId > 0 && (sysMenu = getBaseMapper().selectById(permCheckId)) != null) {
             // 根据选中的父级菜单的 id 获取到父级菜单
             parentIds = getParentTree(sysMenu.getParentId(), Long.valueOf(sysParamsObtainService.get(CacheConstants.Params.MENU_LAYOUT)));
@@ -83,7 +86,7 @@ public class SysMenuServiceImpl extends BaseServiceImpl<SysMenuMapper, SysMenu>
         } else {
             parentIds = Collections.emptySet();
         }
-        return getBaseMapper().listByRoleCode(MyBatisUtil.humpToUnderline(params), pageOrder, authorities, checkRoot())
+        return getBaseMapper().listByRoleCode(dto, pageOrder, authorities, checkRoot())
                 .stream()
                 // 只有和
                 .peek(m -> m.setChecked(parentIds.contains(m.getId())))

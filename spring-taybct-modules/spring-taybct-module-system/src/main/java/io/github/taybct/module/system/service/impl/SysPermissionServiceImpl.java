@@ -16,13 +16,15 @@
 
 package io.github.taybct.module.system.service.impl;
 
+
+
 import cn.hutool.core.collection.CollectionUtil;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.taybct.api.system.domain.SysPermission;
 import io.github.taybct.api.system.domain.SysRolePermission;
+import io.github.taybct.api.system.dto.SysPermissionFilterDTO;
 import io.github.taybct.api.system.mapper.SysPermissionMapper;
 import io.github.taybct.api.system.tool.PermissionsValidityCheckTool;
 import io.github.taybct.api.system.vo.PermissionGroupVO;
@@ -168,10 +170,7 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
 
     @Override
     public List<PermissionVO> listWithMenu(SysPermission dto) {
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(dto));
-        params.remove("expansion");
-        authoritiesFilter(params);
-        return getBaseMapper().selectListVO(params).stream().peek(permissionVO -> {
+        return getBaseMapper().selectListVO(dto, checkAuthorities(), checkRoot()).stream().peek(permissionVO -> {
             permissionVO.setMenuName(Optional.ofNullable(permissionVO.getMenuName()).orElse("未分组"));
             permissionVO.setMenuId(Optional.ofNullable(permissionVO.getMenuId()).orElse(-1L));
         }).collect(Collectors.toList());
@@ -179,11 +178,8 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
 
     @Override
     public List<PermissionGroupVO> listGroupWithMenu(SysPermission dto) {
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(dto));
-        params.remove("expansion");
-        authoritiesFilter(params);
         List<PermissionGroupVO> groupVOList = new ArrayList<>();
-        getBaseMapper().selectListVO(params).forEach(permissionVO -> {
+        getBaseMapper().selectListVO(dto, checkAuthorities(), checkRoot()).forEach(permissionVO -> {
             Long groupId = Optional.ofNullable(permissionVO.getGroupId()).orElse(-1L);
             String groupName = Optional.ofNullable(permissionVO.getGroupName()).orElse("未分组");
             PermissionGroupVO permissionGroupVO = groupVOList.stream().filter(vo -> vo.getGroupId().equals(groupId))
@@ -203,14 +199,10 @@ public class SysPermissionServiceImpl extends BaseServiceImpl<SysPermissionMappe
     }
 
     @Override
-    public IPage<PermissionVO> pageWithMenu(Map<String, Object> sqlPageParams) {
-        SqlPageParams pageParams = SqlPageParams.of(sqlPageParams).allowedSort(PermissionVO.class);
+    public IPage<PermissionVO> pageWithMenu(SysPermissionFilterDTO dto, SqlPageParams pageParams) {
+        pageParams.allowedSort(PermissionVO.class);
         Page<PermissionVO> page = pageParams.genPage();
-        SysPermission dto = JSONObject.parseObject(JSONObject.toJSONString(sqlPageParams), SysPermission.class);
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(dto));
-        params.remove("expansion");
-        authoritiesFilter(params);
-        return getBaseMapper().selectPageVo(page, params);
+        return getBaseMapper().selectPageVo(page, dto, checkAuthorities(), checkRoot());
     }
 
 }

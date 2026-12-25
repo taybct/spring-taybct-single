@@ -16,13 +16,14 @@
 
 package io.github.taybct.api.system.mapper;
 
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.taybct.api.system.domain.SysNotice;
+import io.github.taybct.api.system.dto.NoticeRecipientQueryDTO;
 import io.github.taybct.api.system.vo.SysNoticeVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 针对表【sys_notice(消息通知)】的数据库操作Mapper
@@ -36,16 +37,16 @@ public interface SysNoticeMapper extends BaseMapper<SysNotice> {
     /**
      * 统计查询
      *
-     * @param relatedCondition 关联条件
+     * @param recipient 关联条件
      * @param params           查询参数
      * @return long
      */
-    long countQuery(@Param("relatedCondition") Map<String, String> relatedCondition, @Param("params") Map<String, Object> params);
+    long countQuery(@Param("recipient") NoticeRecipientQueryDTO recipient, @Param("params") SysNotice params);
 
     /**
      * 条件查询
      *
-     * @param relatedCondition 关联关系查询条件
+     * @param recipient 关联关系查询条件
      * @param params           查询参数
      * @param offset           查询起始位置
      * @param size             大小
@@ -54,8 +55,8 @@ public interface SysNoticeMapper extends BaseMapper<SysNotice> {
      * @author xijieyin <br> 2022/10/10 15:57
      * @since 1.0.5
      */
-    List<SysNoticeVO> listQuery(@Param("relatedCondition") Map<String, String> relatedCondition
-            , @Param("params") Map<String, Object> params
+    List<SysNoticeVO> listQuery(@Param("recipient") NoticeRecipientQueryDTO recipient
+            , @Param("params") SysNotice params
             , @Param("offset") Long offset
             , @Param("size") Long size
             , @Param("pageOrder") String pageOrder);

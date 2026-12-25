@@ -16,14 +16,17 @@
 
 package io.github.taybct.module.system.service;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysNotice;
+import io.github.taybct.api.system.dto.SysNoticeFilterDTO;
 import io.github.taybct.api.system.dto.SysNoticeUserDTO;
 import io.github.taybct.api.system.vo.SysNoticeVO;
 import io.github.taybct.tool.core.bean.service.IBaseService;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 
 import java.util.Collection;
-import java.util.Map;
 
 /**
  * 针对表【sys_notice(消息通知)】的数据库操作Service
@@ -43,12 +46,13 @@ public interface ISysNoticeService extends IBaseService<SysNotice> {
     /**
      * 用户消息分页
      *
-     * @param sqlPageParams sql 查询参数
+     * @param dto 查询条件
+     * @param pageParams sql 查询参数
      * @return {@code IPage<SysNoticeVO>}
      * @author xijieyin <br> 2022/10/10 16:49
      * @since 1.0.5
      */
-    IPage<SysNoticeVO> userNoticesPage(Map<String, Object> sqlPageParams);
+    IPage<SysNoticeVO> userNoticesPage(SysNoticeFilterDTO dto, SqlPageParams pageParams);
 
     /**
      * 添加消息通知

@@ -16,8 +16,11 @@
 
 package io.github.taybct.module.system.controller;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysPermissionGroup;
+import io.github.taybct.api.system.dto.SysPermissionGroupFilterDTO;
 import io.github.taybct.common.constants.ServeConstants;
 import io.github.taybct.module.system.service.ISysPermissionGroupService;
 import io.github.taybct.tool.core.annotation.ApiLog;
@@ -25,15 +28,16 @@ import io.github.taybct.tool.core.annotation.ApiVersion;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -61,9 +65,8 @@ public class SysPermissionGroupController implements BaseController<SysPermissio
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    @Override
-    public R<IPage<? extends SysPermissionGroup>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.page(params);
+    public R<IPage<? extends SysPermissionGroup>> page(@ParameterObject SysPermissionGroupFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizePage(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")

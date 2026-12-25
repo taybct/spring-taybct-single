@@ -16,6 +16,8 @@
 
 package io.github.taybct.module.system.service.impl;
 
+
+
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -24,6 +26,9 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import io.github.taybct.api.system.domain.*;
+import io.github.taybct.api.system.dto.SysUserOnlineFilterDTO;
+import io.github.taybct.api.system.dto.UserOnlineLoginDTO;
+import io.github.taybct.api.system.dto.UserOnlineLogoffDTO;
 import io.github.taybct.api.system.mapper.*;
 import io.github.taybct.common.constants.CacheConstants;
 import io.github.taybct.common.constants.LoginConstants;
@@ -31,7 +36,6 @@ import io.github.taybct.module.system.config.IForceAllClientUserByRole;
 import io.github.taybct.module.system.config.ILoginCacheClear;
 import io.github.taybct.module.system.service.ISysParamsService;
 import io.github.taybct.module.system.service.ISysUserOnlineService;
-import io.github.taybct.tool.core.bean.ILoginUser;
 import io.github.taybct.tool.core.bean.ISecurityUtil;
 import io.github.taybct.tool.core.constant.AuthHeaderConstants;
 import io.github.taybct.tool.core.constant.ISysParamsObtainService;
@@ -46,7 +50,6 @@ import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.ResultCode;
 import io.github.taybct.tool.core.util.ServletUtil;
 import io.github.taybct.tool.core.util.StringUtil;
-import io.github.taybct.tool.security.util.LoginUser;
 import lombok.RequiredArgsConstructor;
 import org.apache.http.util.Asserts;
 import org.apache.logging.log4j.util.Strings;
@@ -149,24 +152,23 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
     }
 
     @Override
-    public boolean login(JSONObject token, boolean sendLoginLog) {
-        ILoginUser loginUser = new LoginUser(token, sysParamsObtainService);
+    public boolean login(UserOnlineLoginDTO token, boolean sendLoginLog) {
         // jwt id
-        String jti = loginUser.getJti();
+        String jti = token.getJti();
         // 登录的 id
-        String ip = token.getString("ip");
+        String ip = token.getIp();
         // 客户端标识
-        String clientId = loginUser.getClientId();
+        String clientId = token.getClientId();
         // 用户 id
-        Long userId = loginUser.getUserId();
+        Long userId = token.getUserId();
         // 用户名
-        String username = loginUser.getUsername();
+        String username = token.getUsername();
         // 租户 id
-        String tenantId = loginUser.getTenantId();
+        String tenantId = token.getTenantId();
         // 认证方式,可以知道是使用什么形式登录的,比如是使用的用户名,或者是使用的手机号,或者其他
-        String authMethod = token.getString(TokenConstants.AUTHENTICATION_METHOD);
+        String authMethod = token.getAuthMethod();
         // 访问 token 的值
-        String accessToken = token.getString(LoginConstants.ACCESS_TOKEN);
+        String accessToken = token.getAccessToken();
         // 默认租户
         String defaultTenantId = sysParamsObtainService.get(CacheConstants.Params.TENANT_ID);
         // 超级管理员 id
@@ -205,13 +207,13 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
                     && !tenantId.equals(defaultTenantId)) {
                 if (sysTenantMapper.listUserTenant(userId, defaultTenantId, 0)
                         .stream().map(SysTenant::getTenantId)
-                        .noneMatch(id -> token.getString(TokenConstants.TENANT_ID_KEY).equals(id))) {
+                        .noneMatch(id -> id.equals(token.getTenantId()))) {
                     throw new BaseException(ResultCode.USER_LOGIN, "租户选择失败！当前用户不属于选择的租户！");
                 }
             }
         }
         // 超时时间
-        Long exp = token.getLong(TokenConstants.JWT_EXP);
+        Long exp = token.getExp();
         // 只有租户 id 不为空，才登录在线状态
         if (StringUtil.isNotBlank(tenantId)) {
 
@@ -315,11 +317,11 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
     }
 
     @Override
-    public boolean logoff(JSONObject token, String message) {
+    public boolean logoff(UserOnlineLogoffDTO token, String message) {
         // jwt id
-        String jti = token.getString(TokenConstants.JWT_JTI);
+        String jti = token.getJti();
         // 还有多久过期
-        long exp = token.getLong(TokenConstants.JWT_EXP);
+        long exp = token.getExp();
         long expiresIn = (exp - System.currentTimeMillis() / 1000);
         if (expiresIn > 0) {
             // 存入到 redis 黑名单，表示已经注销登录的 token
@@ -361,12 +363,11 @@ public class SysUserOnlineServiceImpl extends ServiceImpl<SysUserOnlineMapper, S
     }
 
     @Override
-    public IPage<SysUserOnline> onlinePage(Map<String, Object> sqlPageParams) {
-        SqlPageParams pageParams = SqlPageParams.of(sqlPageParams).allowedSort(SysUserOnline.class);
+    public IPage<SysUserOnline> onlinePage(SysUserOnlineFilterDTO dto, SqlPageParams pageParams) {
+        pageParams.allowedSort(SysUserOnline.class);
         IPage<SysUserOnline> page = pageParams.genPage();
-        return getBaseMapper().selectPage(page,
-                filterTenant(
-                        (QueryWrapper<SysUserOnline>) pageParams.genQueryWrapper(JSONObject.parseObject(JSONObject.toJSONString(sqlPageParams)).toJavaObject(SysUserOnline.class))));
+        QueryWrapper<SysUserOnline> wrapper = (QueryWrapper<SysUserOnline>) pageParams.<SysUserOnline>genQueryWrapper(dto);
+        return getBaseMapper().selectPage(page, filterTenant(wrapper));
     }
 
     /**

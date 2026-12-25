@@ -17,6 +17,8 @@
 package io.github.taybct.module.system.controller;
 
 import com.alibaba.fastjson2.JSONObject;
+import io.github.taybct.api.system.dto.ScheduleDemoBodyDTO;
+import io.github.taybct.api.system.dto.ScheduleDemoQueryDTO;
 import io.github.taybct.tool.core.annotation.ApiLog;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.ILoginUser;
@@ -26,9 +28,8 @@ import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 /**
  * @author XiJieYin <br> 2024/5/13 16:25
@@ -50,23 +51,19 @@ public class DemoController {
     @PostMapping("testSchedule1")
     @Operation(summary = "任务调度测试任务1")
     @WebLog
-    public R<?> testSchedule1(@RequestParam Map<String, String> params, @RequestBody Map<String, Object> body){
+    public R<?> testSchedule1(@ParameterObject ScheduleDemoQueryDTO params, @RequestBody ScheduleDemoBodyDTO body) {
         ILoginUser loginUser = securityUtil.getLoginUser();
         log.info("任务调度测试任务1, 当前用户: {}", loginUser.getUsername());
-//        params.forEach((k, v) -> System.out.println(k + ":" + v));
-//        body.forEach((k, v) -> System.out.println(k + ":" + v));
-        return R.data(JSONObject.of("params", params, "body", body));
+        return R.data(JSONObject.of("params", JSONObject.from(params), "body", JSONObject.from(body)));
     }
 
     @PostMapping("testSchedule2")
     @Operation(summary = "任务调度测试任务2")
     @WebLog
-    public R<?> testSchedule2(@RequestParam Map<String, String> params, @RequestBody Map<String, Object> body){
+    public R<?> testSchedule2(@ParameterObject ScheduleDemoQueryDTO params, @RequestBody ScheduleDemoBodyDTO body) {
         ILoginUser loginUser = securityUtil.getLoginUser();
         log.info("任务调度测试任务2, 当前用户: {}", loginUser.getUsername());
-//        params.forEach((k, v) -> System.out.println(k + ":" + v));
-//        body.forEach((k, v) -> System.out.println(k + ":" + v));
-        return R.data(JSONObject.of("params", params, "body", body));
+        return R.data(JSONObject.of("params", JSONObject.from(params), "body", JSONObject.from(body)));
     }
 
 }

@@ -16,8 +16,11 @@
 
 package io.github.taybct.module.system.controller;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysMenu;
+import io.github.taybct.api.system.dto.SysMenuFilterDTO;
 import io.github.taybct.api.system.dto.SysMenuQueryDTO;
 import io.github.taybct.api.system.vo.RouterPerm;
 import io.github.taybct.api.system.vo.RouterVO;
@@ -28,6 +31,7 @@ import io.github.taybct.tool.core.annotation.ApiVersion;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.QueryBaseController;
 import io.github.taybct.tool.core.constant.OperateType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.github.taybct.tool.core.util.CollectionSortUtil;
 import io.github.taybct.tool.core.util.tree.TreeUtil;
@@ -36,10 +40,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -57,6 +62,14 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SysMenuController implements QueryBaseController<SysMenu, ISysMenuService, SysMenuQueryDTO> {
 
+    /**
+     * 将 sort 仅用于分页排序，避免绑定到查询条件。
+     */
+    @InitBinder({"sysMenuFilterDTO", "sysMenuQueryDTO"})
+    public void initQueryBinder(WebDataBinder binder) {
+        binder.setDisallowedFields("sort");
+    }
+
 
     final ISysMenuService sysMenuService;
 
@@ -68,9 +81,8 @@ public class SysMenuController implements QueryBaseController<SysMenu, ISysMenuS
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    @Override
-    public R<IPage<? extends SysMenu>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return QueryBaseController.super.page(params);
+    public R<IPage<? extends SysMenu>> page(@ParameterObject SysMenuFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizePage(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")
@@ -130,9 +142,8 @@ public class SysMenuController implements QueryBaseController<SysMenu, ISysMenuS
     @Operation(summary = "获取列表")
     @GetMapping("list")
     @WebLog
-    @Override
-    public R<List<? extends SysMenu>> list(@RequestParam(required = false) Map<String, Object> sqlPageParams) {
-        return R.data(getBaseService().list(sqlPageParams));
+    public R<List<? extends SysMenu>> listByQuery(@ParameterObject SysMenuQueryDTO dto, @ParameterObject SqlPageParams sqlPageParams) {
+        return R.data(getBaseService().list(dto, sqlPageParams));
     }
 
     /**

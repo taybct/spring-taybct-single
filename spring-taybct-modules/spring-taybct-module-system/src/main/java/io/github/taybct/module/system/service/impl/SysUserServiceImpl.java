@@ -16,7 +16,8 @@
 
 package io.github.taybct.module.system.service.impl;
 
-import cn.hutool.core.convert.Convert;
+
+
 import cn.hutool.core.lang.UUID;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -29,6 +30,7 @@ import io.github.taybct.api.system.domain.SysUserTenant;
 import io.github.taybct.api.system.dto.OAuth2UserDTO;
 import io.github.taybct.api.system.dto.SysUserQueryDTO;
 import io.github.taybct.api.system.dto.UserPassCheckDTO;
+import io.github.taybct.api.system.dto.WechatUserCreateDTO;
 import io.github.taybct.api.system.mapper.SysUserMapper;
 import io.github.taybct.api.system.mapper.SysUserRoleMapper;
 import io.github.taybct.api.system.mapper.SysUserTenantMapper;
@@ -47,7 +49,6 @@ import io.github.taybct.tool.core.exception.def.BaseException;
 import io.github.taybct.tool.core.message.IMessageSendService;
 import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.support.IEncryptedPassable;
-import io.github.taybct.tool.core.util.MyBatisUtil;
 import io.github.taybct.tool.core.util.ObjectUtil;
 import io.github.taybct.tool.core.util.StringUtil;
 import io.github.taybct.tool.core.util.sm.SM3Coder;
@@ -89,11 +90,14 @@ public class SysUserServiceImpl extends BaseServiceImpl<SysUserMapper, SysUser>
 
     @Override
     public List<SysUser> customizeList(Map<String, Object> params) {
+        return queryList(JSONObject.parseObject(JSONObject.toJSONString(params), SysUserQueryDTO.class), SqlPageParams.of(params));
+    }
+
+    @Override
+    public List<SysUser> queryList(SysUserQueryDTO dto, SqlPageParams pageParams) {
         AtomicReference<List<SysUser>> result = new AtomicReference<>(Collections.emptyList());
-        IPage<SysUser> page = customizeQueryPage(params);
-        SysUserQueryDTO dto = JSONObject.parseObject(JSONObject.toJSONString(params), SysUserQueryDTO.class);
-        getSysUsers(dto, params, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
-            mergeQueryExpansion(sysUsers);
+        IPage<SysUser> page = pageParams.allowedSort(SysUser.class).genPage();
+        getSysUsers(dto, pageParams, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
             result.set(sysUsers);
         });
         return result.get();
@@ -101,12 +105,15 @@ public class SysUserServiceImpl extends BaseServiceImpl<SysUserMapper, SysUser>
 
     @Override
     public IPage<SysUser> customizePage(Map<String, Object> params) {
-        IPage<SysUser> page = customizeQueryPage(params);
-        SysUserQueryDTO dto = JSONObject.parseObject(JSONObject.toJSONString(params), SysUserQueryDTO.class);
-        getSysUsers(dto, params, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
+        return queryPage(JSONObject.parseObject(JSONObject.toJSONString(params), SysUserQueryDTO.class), SqlPageParams.of(params));
+    }
+
+    @Override
+    public IPage<SysUser> queryPage(SysUserQueryDTO dto, SqlPageParams pageParams) {
+        IPage<SysUser> page = pageParams.allowedSort(SysUser.class).genPage();
+        getSysUsers(dto, pageParams, page.getCurrent(), page.getSize(), (total, sysUsers) -> {
             page.setTotal(total);
             page.setRecords(sysUsers);
-            mergeQueryExpansion(page.getRecords());
         });
         return page;
     }
@@ -123,23 +130,13 @@ public class SysUserServiceImpl extends BaseServiceImpl<SysUserMapper, SysUser>
      * @see BiConsumer
      * @since 1.0.4
      */
-    private void getSysUsers(SysUserQueryDTO dto, Map<String, Object> sqlPageParams, Long current, Long size, BiConsumer<Long, List<SysUser>> result) {
-        String pageOrder = SqlPageParams.of(sqlPageParams).allowedSort(SysUser.class).getPageOrder();
-        SysUser convert = Convert.convert(SysUser.class, dto);
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(convert));
-        params.remove("expansion");
-        params.remove("filterByUser");
-        params.remove("filterByRole");
-        params.remove("isCreateByLoginUser");
-        params.remove("includeParents");
-        params.remove("includeChildren");
-        params.remove("deptId");
+    private void getSysUsers(SysUserQueryDTO dto, SqlPageParams sqlPageParams, Long current, Long size, BiConsumer<Long, List<SysUser>> result) {
+        String pageOrder = sqlPageParams.allowedSort(SysUser.class).getPageOrder();
         ILoginUser loginUser = securityUtil.getLoginUser();
         List<SysUser> list = Collections.emptyList();
         long count = baseMapper.countQuery(loginUser.getTenantId()
                 , loginUser.getUserId()
                 , Long.valueOf(sysParamsObtainService.get(CacheConstants.Params.USER_ROOT_ID))
-                , MyBatisUtil.humpToUnderline(params)
                 , dto
                 , loginUser.checkAuthorities()
                 , loginUser.checkRoot());
@@ -147,7 +144,6 @@ public class SysUserServiceImpl extends BaseServiceImpl<SysUserMapper, SysUser>
             list = baseMapper.listQuery(loginUser.getTenantId()
                     , loginUser.getUserId()
                     , Long.valueOf(sysParamsObtainService.get(CacheConstants.Params.USER_ROOT_ID))
-                    , MyBatisUtil.humpToUnderline(params)
                     , Optional.ofNullable(current).map(c -> (c - 1) * size).orElse(null)
                     , size
                     , pageOrder
@@ -396,25 +392,16 @@ public class SysUserServiceImpl extends BaseServiceImpl<SysUserMapper, SysUser>
 
     @Override
     @Transactional(rollbackFor = Throwable.class)
-    public OAuth2UserDTO addWechatUser(JSONObject wechatUserInfo) {
-        // 创建用户
+    public OAuth2UserDTO addWechatUser(WechatUserCreateDTO wechatUserInfo) {
         SysUser sysUser = createDefault(sysParamsObtainService.get(CacheConstants.Params.USER_PASSWD));
-        // 保存用的用户信息
-        JSONObject user = JSONObject.parseObject(JSONObject.toJSONString(sysUser));
-        user.put("nickname", wechatUserInfo.getString("nickname"));
-        // 性别，微信这里没有使用国家标准
-        Integer sex = wechatUserInfo.getInteger("sex");
-        if (sex.equals(0)) {
-            sex = SysDict.Gender.MALE.getIntValue();
-        } else {
-            sex = SysDict.Gender.FEMALE.getIntValue();
-        }
-        user.put("gender", sex);
-        // 头像
-        user.put("avatar", wechatUserInfo.getString("headimgurl"));
-        // openid
-        user.put("openid", wechatUserInfo.getString("openid"));
-        int r = getBaseMapper().addWechatUser(user);
+        sysUser.setNickname(wechatUserInfo.getNickname());
+        // 将微信性别编码转换为系统字典值
+        String gender = wechatUserInfo.getSex().equals(0)
+                ? SysDict.Gender.MALE.getKey() : SysDict.Gender.FEMALE.getKey();
+        sysUser.setGender(gender);
+        sysUser.setAvatar(wechatUserInfo.getHeadimgurl());
+        sysUser.setOpenid(wechatUserInfo.getOpenid());
+        int r = getBaseMapper().addWechatUser(sysUser);
         if (r == 0) {
             throw new RuntimeException("创建用户失败！");
         }

@@ -16,14 +16,17 @@
 
 package io.github.taybct.module.system.service;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysPermission;
+import io.github.taybct.api.system.dto.SysPermissionFilterDTO;
 import io.github.taybct.api.system.vo.PermissionGroupVO;
 import io.github.taybct.api.system.vo.PermissionVO;
 import io.github.taybct.tool.core.bean.service.IBaseService;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 权限关联表操作的 service
@@ -57,9 +60,10 @@ public interface ISysPermissionService extends IBaseService<SysPermission> {
     /**
      * 带菜单信息的权限分页
      *
-     * @param sqlPageParams {@literal sql 查询参数}
+     * @param dto 查询条件
+     * @param pageParams {@literal sql 查询参数}
      * @return {@code IPage<PermissionVO>}
      */
-    IPage<PermissionVO> pageWithMenu(Map<String, Object> sqlPageParams);
+    IPage<PermissionVO> pageWithMenu(SysPermissionFilterDTO dto, SqlPageParams pageParams);
 
 }

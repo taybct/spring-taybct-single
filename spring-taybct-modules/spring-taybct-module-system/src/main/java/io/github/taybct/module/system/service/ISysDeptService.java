@@ -16,9 +16,11 @@
 
 package io.github.taybct.module.system.service;
 
-import com.alibaba.fastjson2.JSONObject;
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysDept;
+import io.github.taybct.api.system.dto.DeptUserTreeFilterDTO;
 import io.github.taybct.api.system.dto.SysDeptQueryDTO;
 import io.github.taybct.api.system.vo.DeptUserTreeVO;
 import io.github.taybct.api.system.vo.SysDeptTreeVO;
@@ -44,7 +46,7 @@ public interface ISysDeptService extends IBaseService<SysDept> {
      * @param includeUser 是否包含搜索用户
      * @return 结果列表
      */
-    List<DeptUserTreeVO> deptUserTreeByCondition(JSONObject dto, boolean makeTree, boolean includeUser);
+    List<DeptUserTreeVO> deptUserTreeByCondition(DeptUserTreeFilterDTO dto, boolean makeTree, boolean includeUser);
 
     /**
      * 部门和用户一起的树
@@ -70,9 +72,10 @@ public interface ISysDeptService extends IBaseService<SysDept> {
      * 查询树
      *
      * @param dto 查询参数
+     * @param deptFilter 部门过滤
      * @return 树结构
      */
-    List<SysDeptTreeVO> tree(SysDeptQueryDTO dto);
+    List<SysDeptTreeVO> tree(SysDeptQueryDTO dto, Long deptFilter);
 
     /**
      * 分页查询
@@ -84,4 +87,8 @@ public interface ISysDeptService extends IBaseService<SysDept> {
      */
     IPage<? extends SysDept> page(SysDeptQueryDTO dto, IPage<?> page, SqlPageParams pageParams);
 
+    /**
+     * 整理部门层级
+     */
+    void tidyUpPidAll();
 }

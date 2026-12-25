@@ -16,14 +16,17 @@
 
 package io.github.taybct.module.system.service.impl;
 
+
+
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.taybct.api.system.domain.SysNotice;
 import io.github.taybct.api.system.domain.SysNoticeUser;
 import io.github.taybct.api.system.domain.SysUser;
+import io.github.taybct.api.system.dto.NoticeRecipientQueryDTO;
+import io.github.taybct.api.system.dto.SysNoticeFilterDTO;
 import io.github.taybct.api.system.dto.SysNoticeUserDTO;
 import io.github.taybct.api.system.feign.IWebSocketClient;
 import io.github.taybct.api.system.mapper.SysNoticeMapper;
@@ -86,11 +89,10 @@ public class SysNoticeServiceImpl extends BaseServiceImpl<SysNoticeMapper, SysNo
     }
 
     @Override
-    public IPage<SysNoticeVO> userNoticesPage(Map<String, Object> sqlPageParams) {
-        SqlPageParams pageParams = SqlPageParams.of(sqlPageParams).allowedSort(SysNoticeVO.class);
+    public IPage<SysNoticeVO> userNoticesPage(SysNoticeFilterDTO dto, SqlPageParams pageParams) {
+        pageParams.allowedSort(SysNoticeVO.class);
         IPage<SysNoticeVO> page = pageParams.genPage();
-        SysNotice dto = JSONObject.parseObject(JSONObject.toJSONString(sqlPageParams), SysNotice.class);
-        getNotices(dto, sqlPageParams, page.getCurrent(), page.getSize(), (total, list) -> {
+        getNotices(dto, pageParams.getPageOrder(), page.getCurrent(), page.getSize(), (total, list) -> {
             page.setTotal(total);
             page.setRecords(list);
         });
@@ -153,26 +155,24 @@ public class SysNoticeServiceImpl extends BaseServiceImpl<SysNoticeMapper, SysNo
      * 获取通知消息
      *
      * @param dto            {@literal 请求参数}
-     * @param sqlPageParams {@literal sql 查询参数}
+     * @param pageOrder 排序字段
      * @param current        页码
-     * @param size           分布大小
+     * @param size           分页大小
      * @param result         返回结果
      * @author xijieyin <br> 2022/10/10 18:23
      * @since 1.0.5
      */
-    private void getNotices(SysNotice dto, Map<String, Object> sqlPageParams, Long current, Long size, BiConsumer<Long, List<SysNoticeVO>> result) {
-        String pageOrder = SqlPageParams.of(sqlPageParams).allowedSort(SysNoticeVO.class).getPageOrder();
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(dto));
-        params.remove("expansion");
+    private void getNotices(SysNotice dto, String pageOrder, Long current, Long size, BiConsumer<Long, List<SysNoticeVO>> result) {
+        Set<String> noticeTypes = sysDictService.cache(SysDictConstants.NOTICE_TYPE).stream()
+                .filter(dict -> "userId".equalsIgnoreCase(dict.getDictVal()))
+                .map(dict -> dict.getDictKey())
+                .collect(Collectors.toSet());
+        NoticeRecipientQueryDTO recipient = new NoticeRecipientQueryDTO(securityUtil.getLoginUser().getUserId(), noticeTypes);
         List<SysNoticeVO> list = Collections.emptyList();
-        Map<String, String> relatedCondition = new HashMap<>();
-        sysDictService.cache(SysDictConstants.NOTICE_TYPE).stream().filter(sysDict -> sysDict.getDictVal().equalsIgnoreCase("userId"))
-                .forEach(dict -> relatedCondition.put(dict.getDictKey(), Convert.toStr(securityUtil.getLoginUser().getUserId())));
-
-        long count = baseMapper.countQuery(relatedCondition, MyBatisUtil.humpToUnderline(params));
+        long count = baseMapper.countQuery(recipient, dto);
         if (count > 0) {
-            list = baseMapper.listQuery(relatedCondition
-                    , MyBatisUtil.humpToUnderline(params)
+            list = baseMapper.listQuery(recipient
+                    , dto
                     , Optional.ofNullable(current).map(c -> (c - 1) * size).orElse(null)
                     , size
                     , pageOrder);

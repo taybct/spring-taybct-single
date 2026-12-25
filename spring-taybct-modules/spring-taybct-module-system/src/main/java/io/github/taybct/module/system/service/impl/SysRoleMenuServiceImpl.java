@@ -16,8 +16,8 @@
 
 package io.github.taybct.module.system.service.impl;
 
+
 import cn.hutool.core.collection.CollectionUtil;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import io.github.taybct.api.system.domain.SysRole;
@@ -59,10 +59,8 @@ public class SysRoleMenuServiceImpl extends ServiceImpl<SysRoleMenuMapper, SysRo
 
     @Override
     public List<SysRoleMenuVO> list(SysRoleMenu dto) {
-        JSONObject params = JSONObject.parseObject(JSONObject.toJSONString(dto));
-        params.remove("expansion");
         ILoginUser loginUser = securityUtil.getLoginUser();
-        return getBaseMapper().list(params, loginUser.checkAuthorities(), loginUser.checkRoot());
+        return getBaseMapper().list(dto, loginUser.checkAuthorities(), loginUser.checkRoot());
     }
 
     @Override

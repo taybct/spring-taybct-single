@@ -16,13 +16,13 @@
 
 package io.github.taybct.api.system.mapper;
 
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.taybct.api.system.domain.SysRoleMenu;
 import io.github.taybct.api.system.vo.SysRoleMenuVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -37,7 +37,7 @@ public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu> {
      * @param params 请求参数
      * @return {@code List<SysRoleMenuVO>}
      */
-    List<SysRoleMenuVO> list(@Param("params") Map<String, Object> params, @Param("authorities") Set<String> authorities, @Param("isRoot") Integer isRoot);
+    List<SysRoleMenuVO> list(@Param("params") SysRoleMenu params, @Param("authorities") Set<String> authorities, @Param("isRoot") Integer isRoot);
 
     /**
      * 根据当前登录的用户的角色 code 来删除角色菜单关联

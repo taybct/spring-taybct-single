@@ -16,15 +16,20 @@
 
 package io.github.taybct.module.system.service;
 
+
+
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysUser;
 import io.github.taybct.api.system.domain.SysUserOnline;
+import io.github.taybct.api.system.dto.SysUserOnlineFilterDTO;
+import io.github.taybct.api.system.dto.UserOnlineLoginDTO;
+import io.github.taybct.api.system.dto.UserOnlineLogoffDTO;
 import io.github.taybct.tool.core.bean.service.IBaseService;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 针对表【sys_user_online(在线用户)】的数据库操作Service
@@ -61,7 +66,11 @@ public interface ISysUserOnlineService extends IBaseService<SysUserOnline> {
      * @param sendLoginLog 是否发送登录日志
      * @return boolean
      */
-    boolean login(JSONObject dto, boolean sendLoginLog);
+    default boolean login(JSONObject dto, boolean sendLoginLog) {
+        return login(dto.toJavaObject(UserOnlineLoginDTO.class), sendLoginLog);
+    }
+
+    boolean login(UserOnlineLoginDTO dto, boolean sendLoginLog);
 
     /**
      * version 1.0.1 <br>
@@ -90,7 +99,11 @@ public interface ISysUserOnlineService extends IBaseService<SysUserOnline> {
      * @param message 被登出的原因
      * @return boolean
      */
-    boolean logoff(JSONObject dto, String message);
+    default boolean logoff(JSONObject dto, String message) {
+        return logoff(dto.toJavaObject(UserOnlineLogoffDTO.class), message);
+    }
+
+    boolean logoff(UserOnlineLogoffDTO dto, String message);
 
     /**
      * 获取在线用户列表
@@ -102,10 +115,11 @@ public interface ISysUserOnlineService extends IBaseService<SysUserOnline> {
     /**
      * 在线分页
      *
-     * @param sqlPageParams 分页信息
+     * @param dto 查询条件
+     * @param pageParams 分页信息
      * @return {@code <E extends IPage<SysUserOnline>> E}
      */
-    IPage<SysUserOnline> onlinePage(Map<String, Object> sqlPageParams);
+    IPage<SysUserOnline> onlinePage(SysUserOnlineFilterDTO dto, SqlPageParams pageParams);
 
     /**
      * 强制登出

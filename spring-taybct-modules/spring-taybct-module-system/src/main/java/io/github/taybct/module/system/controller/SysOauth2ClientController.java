@@ -16,11 +16,14 @@
 
 package io.github.taybct.module.system.controller;
 
+
+
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.github.taybct.api.system.domain.SysOauth2Client;
 import io.github.taybct.api.system.dto.OAuth2ClientDTO;
+import io.github.taybct.api.system.dto.SysOauth2ClientFilterDTO;
 import io.github.taybct.common.constants.ServeConstants;
 import io.github.taybct.module.system.service.ISysOauth2ClientService;
 import io.github.taybct.tool.core.annotation.ApiLog;
@@ -31,16 +34,17 @@ import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
 import io.github.taybct.tool.core.enums.EntityType;
 import io.github.taybct.tool.core.exception.def.BaseException;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -113,27 +117,25 @@ public class SysOauth2ClientController implements BaseController<SysOauth2Client
     /**
      * 查询客户端信息，这里不给直接给查看客户端密钥
      *
-     * @param params 所有参数
+     * @param dto 所有参数
      * @return {@code R<IPage<SysOauth2Client>>}
      * @author xijieyin <br> 2022/10/19 17:01
      * @since 1.0.5
      */
     @SafeConvert(safeOut = SysOauth2Client.class, resultType = EntityType.Page, ignoreOut = {"clientSecret"})
-    @Override
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    public R<IPage<? extends SysOauth2Client>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.page(params);
+    public R<IPage<? extends SysOauth2Client>> page(@ParameterObject SysOauth2ClientFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizePage(dto, pagination));
     }
 
     @SafeConvert(safeOut = SysOauth2Client.class, resultType = EntityType.Page, ignoreOut = {"clientSecret"})
-    @Override
     @Operation(summary = "获取列表")
     @GetMapping("list")
     @WebLog
-    public R<List<? extends SysOauth2Client>> list(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.list(params);
+    public R<List<? extends SysOauth2Client>> list(@ParameterObject SysOauth2ClientFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizeList(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")

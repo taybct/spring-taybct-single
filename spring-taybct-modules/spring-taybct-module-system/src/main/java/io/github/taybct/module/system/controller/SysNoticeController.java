@@ -16,9 +16,12 @@
 
 package io.github.taybct.module.system.controller;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysNotice;
 import io.github.taybct.api.system.dto.SysNoticeDTO;
+import io.github.taybct.api.system.dto.SysNoticeFilterDTO;
 import io.github.taybct.api.system.vo.SysNoticeVO;
 import io.github.taybct.common.constants.ServeConstants;
 import io.github.taybct.module.system.service.ISysNoticeService;
@@ -27,6 +30,7 @@ import io.github.taybct.tool.core.annotation.ApiVersion;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,10 +40,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collection;
-import java.util.Map;
 
 /**
  * 消息通知相关接口
@@ -64,7 +68,8 @@ public class SysNoticeController implements BaseController<SysNotice, ISysNotice
     /**
      * 用户通知消息分页
      *
-     * @param sqlPageParams {@literal sql 查询参数}
+     * @param dto 查询条件
+     * @param pagination 分页参数
      * @return {@code R<IPage<? extends T>>} 分页信息
      * @author xijieyin <br> 2022/10/10 16:50
      * @since 1.0.5
@@ -77,8 +82,8 @@ public class SysNoticeController implements BaseController<SysNotice, ISysNotice
             @Parameter(name = "createTime_le", description = "创建时间范围结束", required = true, in = ParameterIn.QUERY),
     })
     @WebLog
-    public R<IPage<SysNoticeVO>> userNoticesPage(@RequestParam(required = false) Map<String, Object> sqlPageParams) {
-        return R.data(getBaseService().userNoticesPage(sqlPageParams));
+    public R<IPage<SysNoticeVO>> userNoticesPage(@ParameterObject SysNoticeFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().userNoticesPage(dto, pagination));
     }
 
     /**

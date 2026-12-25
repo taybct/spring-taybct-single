@@ -16,8 +16,11 @@
 
 package io.github.taybct.module.system.dubbo;
 
+
+
 import com.alibaba.fastjson2.JSONObject;
 import io.github.taybct.api.system.dto.OAuth2UserDTO;
+import io.github.taybct.api.system.dto.WechatUserCreateDTO;
 import io.github.taybct.api.system.feign.IUserClient;
 import io.github.taybct.module.system.service.ISysUserOnlineService;
 import io.github.taybct.module.system.service.ISysUserService;
@@ -72,6 +75,6 @@ public class UserClientImpl implements IUserClient {
 
     @Override
     public R<OAuth2UserDTO> addWechatUser(JSONObject dto) {
-        return R.data(sysUserService.addWechatUser(dto));
+        return R.data(sysUserService.addWechatUser(dto.toJavaObject(WechatUserCreateDTO.class)));
     }
 }

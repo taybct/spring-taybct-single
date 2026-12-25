@@ -16,8 +16,10 @@
 
 package io.github.taybct.module.system.controller;
 
-import com.alibaba.fastjson2.JSONObject;
+
+
 import io.github.taybct.api.system.domain.SysUserRole;
+import io.github.taybct.api.system.dto.SysUserRoleFilterDTO;
 import io.github.taybct.common.constants.ServeConstants;
 import io.github.taybct.module.system.service.ISysUserRoleService;
 import io.github.taybct.tool.core.annotation.ApiLog;
@@ -31,10 +33,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 系统用户角色关联相关接口
@@ -58,7 +60,8 @@ public class UserRoleController {
     /**
      * 获取列表
      *
-     * @param sqlPageParams {@literal sql 查询参数}
+     * @param dto 查询条件
+     * @param pagination 分页参数
      * @return {@code R<List<SysUserRole>>}
      * @author xijieyin <br> 2022/8/5 21:43
      * @since 1.0.0
@@ -66,9 +69,9 @@ public class UserRoleController {
     @Operation(summary = "获取列表")
     @GetMapping("list")
     @WebLog
-    public R<List<SysUserRole>> list(@RequestParam(required = false) Map<String, Object> sqlPageParams) {
-        return R.data(getSysUserRoleService().list(SqlPageParams.of(sqlPageParams).allowedSort(SysUserRole.class)
-                .genQueryWrapper(JSONObject.parseObject(JSONObject.toJSONString(sqlPageParams)).toJavaObject(SysUserRole.class))));
+    public R<List<SysUserRole>> list(@ParameterObject SysUserRoleFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getSysUserRoleService().list(pagination.allowedSort(SysUserRole.class)
+                .genQueryWrapper(dto)));
     }
 
     /**

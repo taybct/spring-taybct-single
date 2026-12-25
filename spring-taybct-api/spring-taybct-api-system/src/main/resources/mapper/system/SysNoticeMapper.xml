@@ -39,20 +39,12 @@
     </sql>
 
     <sql id="related_condition">
-        <if test="relatedCondition != null and relatedCondition.size()>0">
-            <foreach collection="relatedCondition.keys" item="k" index="index" open=" and case " close=" end ">
-                <if test="null != relatedCondition[k] and relatedCondition[k]!=''">
-                    when snu.notice_type = #{k}
-                    <choose>
-                        <when test="_db_type_db_ == 'postgresql'">
-                            then snu.related_id = CAST(#{relatedCondition.${k}} AS BIGINT)
-                        </when>
-                        <otherwise>
-                            then snu.related_id = #{relatedCondition.${k}}
-                        </otherwise>
-                    </choose>
-                </if>
+        <if test="recipient.noticeTypes != null and !recipient.noticeTypes.isEmpty()">
+            and snu.notice_type in
+            <foreach collection="recipient.noticeTypes" item="noticeType" open="(" separator="," close=")">
+                #{noticeType}
             </foreach>
+            and snu.related_id = #{recipient.userId}
         </if>
     </sql>
 
@@ -121,26 +113,61 @@
             ) = 0
             end
             )
-            <!--如果是传入的参数是 params 可以这样写来获取到 map 里面的参数，当然，在这之前要做驼峰转下划线处理-->
-            <foreach collection="params.keys" item="k" index="index" open=" and " separator="and">
-                <if test="null != params[k]">
-                    <choose>
-                        <when test="k=='title'">
-                            <choose>
-                                <when test="_db_type_db_ == 'sqlite'">
-                                    sn.${k} like '%' || #{params.${k}} || '%'
-                                </when>
-                                <otherwise>
-                                    sn.${k} like concat(concat('%',#{params.${k}}),'%')
-                                </otherwise>
-                            </choose>
-                        </when>
-                        <otherwise>
-                            sn.${k} = #{params.${k}}
-                        </otherwise>
-                    </choose>
-                </if>
-            </foreach>
+            <if test="params.title != null">
+                <choose>
+                    <when test="_db_type_db_ == 'sqlite'">
+                        and sn.title like '%' || #{params.title} || '%'
+                    </when>
+                    <otherwise>
+                        and sn.title like concat(concat('%',#{params.title}),'%')
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="params.id != null">
+                and sn.id = #{params.id}
+            </if>
+            <if test="params.createUser != null">
+                and sn.create_user = #{params.createUser}
+            </if>
+            <if test="params.createTime != null">
+                and sn.create_time &gt;= #{params.createTime}
+            </if>
+            <if test="params.updateUser != null">
+                and sn.update_user = #{params.updateUser}
+            </if>
+            <if test="params.updateTime != null">
+                and sn.update_time &gt;= #{params.updateTime}
+            </if>
+            <if test="params.isDeleted != null">
+                and sn.is_deleted = #{params.isDeleted}
+            </if>
+            <if test="params.message != null">
+                and sn.message = #{params.message}
+            </if>
+            <if test="params.level != null">
+                and sn.level = #{params.level}
+            </if>
+            <if test="params.positive != null">
+                and sn.positive = #{params.positive}
+            </if>
+            <if test="params.topic != null">
+                and sn.topic = #{params.topic}
+            </if>
+            <if test="params.subType != null">
+                and sn.sub_type = #{params.subType}
+            </if>
+            <if test="params.fromUser != null">
+                and sn.from_user = #{params.fromUser}
+            </if>
+            <if test="params.fromUserName != null">
+                and sn.from_user_name = #{params.fromUserName}
+            </if>
+            <if test="params.fromUserAvatar != null">
+                and sn.from_user_avatar = #{params.fromUserAvatar}
+            </if>
+            <if test="params.data != null">
+                and sn.data = #{params.data}
+            </if>
         </where>
     </sql>
 
@@ -163,7 +190,7 @@
 
                 <if test="_db_type_db_ == 'mysql' or _db_type_db_ == 'sqlite' or _db_type_db_ == 'postgresql'">
                     <include refid="base_query"/>
-                    <if test="pageOrder != null">
+                    <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                         order by ${pageOrder}
                     </if>
                     limit #{size} offset #{offset}
@@ -174,7 +201,7 @@
                     SELECT rownum rn,offset_end.* FROM (
 
                     <include refid="base_query"/>
-                    <if test="pageOrder != null">
+                    <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                         order by ${pageOrder}
                     </if>
 
@@ -185,7 +212,7 @@
             </when>
             <otherwise>
                 <include refid="base_query"/>
-                <if test="pageOrder != null">
+                <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                     order by ${pageOrder}
                 </if>
             </otherwise>

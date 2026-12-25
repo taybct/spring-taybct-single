@@ -16,8 +16,10 @@
 
 package io.github.taybct.api.system.mapper;
 
+
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.taybct.api.system.domain.SysMenu;
+import io.github.taybct.api.system.dto.SysMenuQueryDTO;
 import io.github.taybct.api.system.vo.RouterPerm;
 import io.github.taybct.api.system.vo.RouterVO;
 import io.github.taybct.api.system.vo.SysMenuVO;
@@ -25,7 +27,6 @@ import org.apache.ibatis.annotations.Param;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -45,7 +46,7 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
      * @author xijieyin <br> 2022/8/5 21:46
      * @since 1.0.0
      */
-    List<SysMenuVO> listByRoleCode(@Param("params") Map<String, Object> params, @Param("pageOrder") String pageOrder, @Param("authorities") Set<String> authorities, @Param("isRoot") Integer isRoot);
+    List<SysMenuVO> listByRoleCode(@Param("params") SysMenuQueryDTO params, @Param("pageOrder") String pageOrder, @Param("authorities") Set<String> authorities, @Param("isRoot") Integer isRoot);
 
     /**
      * 根据角色 code 获取路由列表

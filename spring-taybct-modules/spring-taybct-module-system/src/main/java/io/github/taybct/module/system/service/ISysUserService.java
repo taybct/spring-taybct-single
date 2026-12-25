@@ -16,17 +16,28 @@
 
 package io.github.taybct.module.system.service;
 
-import com.alibaba.fastjson2.JSONObject;
+
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysUser;
 import io.github.taybct.api.system.dto.OAuth2UserDTO;
+import io.github.taybct.api.system.dto.SysUserQueryDTO;
 import io.github.taybct.api.system.dto.UserPassCheckDTO;
+import io.github.taybct.api.system.dto.WechatUserCreateDTO;
 import io.github.taybct.api.system.vo.UserInfoVO;
 import io.github.taybct.tool.core.bean.service.IBaseService;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
+
+import java.util.List;
 
 /**
  * @author xijieyin
  */
 public interface ISysUserService extends IBaseService<SysUser> {
+
+    IPage<SysUser> queryPage(SysUserQueryDTO dto, SqlPageParams pageParams);
+
+    List<SysUser> queryList(SysUserQueryDTO dto, SqlPageParams pageParams);
 
     /**
      * 检查用户是否已经存在
@@ -94,6 +105,6 @@ public interface ISysUserService extends IBaseService<SysUser> {
      * @param dto 微信用户信息
      * @return OAuth2UserDTO
      */
-    OAuth2UserDTO addWechatUser(JSONObject dto);
+    OAuth2UserDTO addWechatUser(WechatUserCreateDTO dto);
 
 }

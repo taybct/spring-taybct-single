@@ -71,22 +71,25 @@
     </sql>
 
     <insert id="addWechatUser">
-        INSERT INTO `taybct`.`sys_user` (id,
-                                         username,
-                                         nickname,
-                                         gender,
-                                         password,
-                                         avatar,
-                                         create_time,
-                                         openid)
+        INSERT INTO sys_user (id,
+                              username,
+                              nickname,
+                              gender,
+                              password,
+                              avatar,
+                              create_time,
+                              openid,
+                              status)
         values ( #{user.id}
                , #{user.username}
                , #{user.nickname}
-               , #{user.gender}
+               , #{user.gender,jdbcType=VARCHAR}
                , #{user.password}
                , #{user.avatar}
                , #{user.createTime}
-               , #{user.openid})
+               , #{user.openid}
+               , #{user.status}
+               )
     </insert>
 
     <resultMap id="Oauth2UserResultMap" type="io.github.taybct.api.system.dto.OAuth2UserDTO">
@@ -169,43 +172,43 @@
         su.is_deleted = 0
         and su.id <![CDATA[<>]]> #{operator}
         and su.id <![CDATA[<>]]> #{root}
-        <if test="dto.isCreateByLoginUser != null">
+        <if test="params.isCreateByLoginUser != null">
             and su.create_user
             <choose>
-                <when test="dto.isCreateByLoginUser == 1">=</when>
+                <when test="params.isCreateByLoginUser == 1">=</when>
                 <otherwise><![CDATA[<>]]></otherwise>
             </choose>
             #{operator}
         </if>
         <!--如果不是 ROOT ，或者说是指定要过滤就需要过滤， ROOT 就不需要过滤-->
-        <if test="(isRoot != 1 and authorities!=null and authorities.size!=0) or dto.deptId != null">
+        <if test="(isRoot != 1 and authorities!=null and authorities.size!=0) or params.deptId != null">
             and (
             EXISTS(
             select 1 from sys_user_dept sudu
             left join sys_dept sd on sd.is_deleted = 0 and sudu.dept_id = sd.id
             <where>
                 sudu.user_id = su.id
-                <if test="dto.deptId != null">
+                <if test="params.deptId != null">
                     -- 指定部门查询，要把当前部门，和当前部门下的所有子集都查询出来
                     and (
-                    sd.id = #{dto.deptId}
-                    <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                    sd.id = #{params.deptId}
+                    <if test="params.includeChildren != null and params.includeChildren == 1">
                         <if test="_db_type_db_ == 'postgresql'">
-                            or CAST(#{dto.deptId} as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
+                            or CAST(#{params.deptId} as VARCHAR) = ANY(STRING_TO_ARRAY(sd.pid_all, ','))
                         </if>
                         <if test="_db_type_db_ == 'mysql'">
-                            or FIND_IN_SET(#{dto.deptId},sd.pid_all)
+                            or FIND_IN_SET(#{params.deptId},sd.pid_all)
                         </if>
                         <if test="_db_type_db_ == 'sqlite'">
-                            or ',' || sd.pid_all || ',' like '%,' || dto.deptId || ',%'
+                            or ',' || sd.pid_all || ',' like '%,' || #{params.deptId} || ',%'
                         </if>
                         <if test="_db_type_db_ == 'oracle'">
-                            or INSTR(sd.pid_all, TO_CHAR(#{dto.deptId}))>0
+                            or INSTR(sd.pid_all, TO_CHAR(#{params.deptId}))>0
                         </if>
                     </if>
                     )
                 </if>
-                <if test="dto.includeChildren != null and dto.includeChildren == 1">
+                <if test="params.includeChildren != null and params.includeChildren == 1">
                     <!--这里是为了限制用户可以被关联查询的部门的范围-->
                     <include refid="io.github.taybct.api.system.mapper.SysDeptMapper.Auth_Condition"/>
                 </if>
@@ -213,26 +216,90 @@
             )
             )
         </if>
-        <!--如果是传入的参数是 params 可以这样写来获取到 map 里面的参数，当然，在这之前要做驼峰转下划线处理-->
-        <foreach collection="params.keys" item="k" index="index" open=" and " separator="and">
-            <if test="null != params[k]">
-                <choose>
-                    <when test="k=='username' or k=='real_name' or k=='nickname'">
-                        <choose>
-                            <when test="_db_type_db_ == 'sqlite'">
-                                su.${k} like '%' || #{params.${k}} || '%'
-                            </when>
-                            <otherwise>
-                                su.${k} like concat(concat('%',#{params.${k}}),'%')
-                            </otherwise>
-                        </choose>
-                    </when>
-                    <otherwise>
-                        su.${k} = #{params.${k}}
-                    </otherwise>
-                </choose>
-            </if>
-        </foreach>
+        <if test="params.username != null">
+            <choose>
+                <when test="_db_type_db_ == 'sqlite'">
+                    and su.username like '%' || #{params.username} || '%'
+                </when>
+                <otherwise>
+                    and su.username like concat(concat('%',#{params.username}),'%')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="params.realName != null">
+            <choose>
+                <when test="_db_type_db_ == 'sqlite'">
+                    and su.real_name like '%' || #{params.realName} || '%'
+                </when>
+                <otherwise>
+                    and su.real_name like concat(concat('%',#{params.realName}),'%')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="params.nickname != null">
+            <choose>
+                <when test="_db_type_db_ == 'sqlite'">
+                    and su.nickname like '%' || #{params.nickname} || '%'
+                </when>
+                <otherwise>
+                    and su.nickname like concat(concat('%',#{params.nickname}),'%')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="params.id != null">
+            and su.id = #{params.id}
+        </if>
+        <if test="params.createUser != null">
+            and su.create_user = #{params.createUser}
+        </if>
+        <if test="params.createTime != null">
+            and su.create_time &gt;= #{params.createTime}
+        </if>
+        <if test="params.updateUser != null">
+            and su.update_user = #{params.updateUser}
+        </if>
+        <if test="params.updateTime != null">
+            and su.update_time &gt;= #{params.updateTime}
+        </if>
+        <if test="params.isDeleted != null">
+            and su.is_deleted = #{params.isDeleted}
+        </if>
+        <if test="params.uniqueKey != null">
+            and su.unique_key = #{params.uniqueKey}
+        </if>
+        <if test="params.gender != null">
+            and su.gender = #{params.gender}
+        </if>
+        <if test="params.password != null">
+            and su.password = #{params.password}
+        </if>
+        <if test="params.avatar != null">
+            and su.avatar = #{params.avatar}
+        </if>
+        <if test="params.phone != null">
+            and su.phone = #{params.phone}
+        </if>
+        <if test="params.email != null">
+            and su.email = #{params.email}
+        </if>
+        <if test="params.userType != null">
+            and su.user_type = #{params.userType}
+        </if>
+        <if test="params.loginIp != null">
+            and su.login_ip = #{params.loginIp}
+        </if>
+        <if test="params.loginDate != null">
+            and su.login_date = #{params.loginDate}
+        </if>
+        <if test="params.status != null">
+            and su.status = #{params.status}
+        </if>
+        <if test="params.openid != null">
+            and su.openid = #{params.openid}
+        </if>
+        <if test="params.passwdTime != null">
+            and su.passwd_time = #{params.passwdTime}
+        </if>
     </sql>
 
     <select id="countQuery" resultType="java.lang.Long">
@@ -247,7 +314,7 @@
 
                 <if test="_db_type_db_ == 'mysql' or _db_type_db_ == 'sqlite' or _db_type_db_ == 'postgresql'">
                     <include refid="base_query"/>
-                    <if test="pageOrder != null">
+                    <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                         order by ${pageOrder}
                     </if>
                     limit #{size} offset #{offset}
@@ -258,7 +325,7 @@
                     SELECT rownum rn,offset_end.* FROM (
 
                     <include refid="base_query"/>
-                    <if test="pageOrder != null">
+                    <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                         order by ${pageOrder}
                     </if>
 
@@ -269,7 +336,7 @@
             </when>
             <otherwise>
                 <include refid="base_query"/>
-                <if test="pageOrder != null">
+                <if test="pageOrder != null and !pageOrder.trim().isEmpty()">
                     order by ${pageOrder}
                 </if>
             </otherwise>

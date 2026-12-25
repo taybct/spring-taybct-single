@@ -16,8 +16,11 @@
 
 package io.github.taybct.module.system.controller;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysRole;
+import io.github.taybct.api.system.dto.SysRoleQueryDTO;
 import io.github.taybct.common.constants.ServeConstants;
 import io.github.taybct.module.system.service.ISysRoleService;
 import io.github.taybct.tool.core.annotation.ApiLog;
@@ -25,16 +28,18 @@ import io.github.taybct.tool.core.annotation.ApiVersion;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -51,6 +56,14 @@ import java.util.Set;
 @RestController
 @RequiredArgsConstructor
 public class SysRoleController implements BaseController<SysRole, ISysRoleService> {
+
+    /**
+     * 将 sort 仅用于分页排序，避免绑定到查询条件。
+     */
+    @InitBinder("sysRoleQueryDTO")
+    public void initQueryBinder(WebDataBinder binder) {
+        binder.setDisallowedFields("sort");
+    }
 
     final ISysRoleService sysRoleService;
 
@@ -76,17 +89,15 @@ public class SysRoleController implements BaseController<SysRole, ISysRoleServic
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    @Override
-    public R<IPage<? extends SysRole>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.page(params);
+    public R<IPage<? extends SysRole>> page(@ParameterObject SysRoleQueryDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().queryPage(dto, pagination));
     }
 
     @Operation(summary = "获取列表")
     @GetMapping("list")
     @WebLog
-    @Override
-    public R<List<? extends SysRole>> list(Map<String, Object> params) {
-        return BaseController.super.list(params);
+    public R<List<? extends SysRole>> list(@ParameterObject SysRoleQueryDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().queryList(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")

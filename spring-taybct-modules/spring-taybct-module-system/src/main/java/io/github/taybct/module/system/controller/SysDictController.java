@@ -16,8 +16,11 @@
 
 package io.github.taybct.module.system.controller;
 
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.github.taybct.api.system.domain.SysDict;
+import io.github.taybct.api.system.dto.SysDictFilterDTO;
 import io.github.taybct.common.constants.ServeConstants;
 import io.github.taybct.module.system.service.ISysDictService;
 import io.github.taybct.tool.core.annotation.ApiLog;
@@ -25,6 +28,7 @@ import io.github.taybct.tool.core.annotation.ApiVersion;
 import io.github.taybct.tool.core.annotation.WebLog;
 import io.github.taybct.tool.core.bean.controller.BaseController;
 import io.github.taybct.tool.core.constant.OperateType;
+import io.github.taybct.tool.core.mybatis.support.SqlPageParams;
 import io.github.taybct.tool.core.result.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,7 +39,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.lang.Nullable;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -56,6 +62,14 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SysDictController implements BaseController<SysDict, ISysDictService> {
 
+    /**
+     * 将 sort 仅用于分页排序，避免绑定到查询条件。
+     */
+    @InitBinder("sysDictFilterDTO")
+    public void initQueryBinder(WebDataBinder binder) {
+        binder.setDisallowedFields("sort");
+    }
+
 
     final ISysDictService sysDictService;
 
@@ -68,9 +82,8 @@ public class SysDictController implements BaseController<SysDict, ISysDictServic
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    @Override
-    public R<IPage<? extends SysDict>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return BaseController.super.page(params);
+    public R<IPage<? extends SysDict>> page(@ParameterObject SysDictFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizePage(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")

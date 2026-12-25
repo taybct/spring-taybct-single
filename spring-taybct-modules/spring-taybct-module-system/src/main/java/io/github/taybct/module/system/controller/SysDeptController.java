@@ -16,12 +16,15 @@
 
 package io.github.taybct.module.system.controller;
 
-import com.alibaba.fastjson2.JSONObject;
+
+
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.github.taybct.api.system.domain.SysDept;
 import io.github.taybct.api.system.domain.SysRoleDept;
 import io.github.taybct.api.system.domain.SysUserDept;
+import io.github.taybct.api.system.dto.DeptUserTreeFilterDTO;
+import io.github.taybct.api.system.dto.SysDeptFilterDTO;
 import io.github.taybct.api.system.dto.SysDeptQueryDTO;
 import io.github.taybct.api.system.vo.DeptUserTreeVO;
 import io.github.taybct.api.system.vo.SysDeptTreeVO;
@@ -43,10 +46,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -60,6 +64,22 @@ import java.util.Set;
 @RestController
 @RequiredArgsConstructor
 public class SysDeptController implements QueryBaseController<SysDept, ISysDeptService, SysDeptQueryDTO> {
+
+    /**
+     * 将 sort 仅用于分页排序，避免绑定到查询条件。
+     */
+    @InitBinder("sysDeptFilterDTO")
+    public void initQueryBinder(WebDataBinder binder) {
+        binder.setDisallowedFields("sort");
+    }
+
+    /**
+     * 初始化部门列表的默认分页参数。
+     */
+    @ModelAttribute("deptListPagination")
+    public SqlPageParams deptListPagination() {
+        return SqlPageParams.of().setPageSize(1000L);
+    }
 
     final ISysUserDeptService sysUserDeptService;
 
@@ -83,9 +103,8 @@ public class SysDeptController implements QueryBaseController<SysDept, ISysDeptS
     @Operation(summary = "获取分页")
     @GetMapping("page")
     @WebLog
-    @Override
-    public R<IPage<? extends SysDept>> page(@RequestParam(required = false) Map<String, Object> params) {
-        return QueryBaseController.super.page(params);
+    public R<IPage<? extends SysDept>> page(@ParameterObject SysDeptFilterDTO dto, @ParameterObject SqlPageParams pagination) {
+        return R.data(getBaseService().customizePage(dto, pagination));
     }
 
     @Operation(summary = "根据 id 查看详情")
@@ -135,13 +154,9 @@ public class SysDeptController implements QueryBaseController<SysDept, ISysDeptS
     @Operation(summary = "获取列表")
     @GetMapping("list")
     @WebLog
-    @Override
-    public R<List<? extends SysDept>> list(@RequestParam(required = false) Map<String, Object> params) {
-        if (!params.containsKey("pageSize")) {
-            // 如果没有指定分页大小，这里默认给1000
-            params.put("pageSize", 1000L);
-        }
-        return QueryBaseController.super.list(params);
+    public R<List<? extends SysDept>> list(@ParameterObject SysDeptFilterDTO dto,
+                                              @ParameterObject @ModelAttribute("deptListPagination") SqlPageParams pagination) {
+        return R.data(getBaseService().customizeList(dto, pagination));
     }
 
     /**
@@ -153,8 +168,8 @@ public class SysDeptController implements QueryBaseController<SysDept, ISysDeptS
     @Operation(summary = "获取树")
     @PostMapping("tree")
     @WebLog
-    public R<List<SysDeptTreeVO>> tree(@RequestBody SysDeptQueryDTO dto) {
-        return R.data(TreeUtil.tree(getBaseService().tree(dto), CollectionSortUtil.comparingAny(SysDept::getSort), dto.getParentId()));
+    public R<List<SysDeptTreeVO>> tree(@RequestBody SysDeptQueryDTO dto, @RequestParam(required = false) Long deptFilter) {
+        return R.data(TreeUtil.tree(getBaseService().tree(dto, deptFilter), CollectionSortUtil.comparingAny(SysDept::getSort), dto.getParentId()));
     }
 
     @Override
@@ -181,7 +196,7 @@ public class SysDeptController implements QueryBaseController<SysDept, ISysDeptS
     @Operation(summary = "部门和用户一起的树(条件查询)")
     @WebLog
     @PostMapping("deptUserTreeByCondition")
-    public R<List<DeptUserTreeVO>> deptUserTreeByCondition(@RequestBody JSONObject dto
+    public R<List<DeptUserTreeVO>> deptUserTreeByCondition(@RequestBody DeptUserTreeFilterDTO dto
             , @RequestParam(required = false, defaultValue = "true") Boolean makeTree
             , @RequestParam(required = false, defaultValue = "true") Boolean includeUser) {
         return R.data(getBaseService().deptUserTreeByCondition(dto, makeTree, includeUser));
@@ -194,6 +209,16 @@ public class SysDeptController implements QueryBaseController<SysDept, ISysDeptS
             , @RequestParam(required = false, defaultValue = "true") Boolean makeTree
             , @RequestParam(required = false, defaultValue = "true") Boolean includeUser) {
         return R.data(getBaseService().deptUserTree(deptIdSet, makeTree, includeUser));
+    }
+
+    /**
+     * 整理部门所有父级
+     */
+    @Operation(summary = "整理部门所有父级")
+    @GetMapping("tidyUpPidAll")
+    public R<?> tidyUpPidAll() {
+        getBaseService().tidyUpPidAll();
+        return R.ok();
     }
 
     @Operation(summary = "获取用户与部门关联的列表")
