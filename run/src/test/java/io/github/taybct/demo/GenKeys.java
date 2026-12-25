@@ -16,6 +16,8 @@
 
 package io.github.taybct.demo;
 
+import cn.hutool.crypto.digest.SM3;
+import cn.hutool.crypto.symmetric.SymmetricCrypto;
 import io.github.taybct.tool.core.util.rsa.RSACoder;
 import io.github.taybct.tool.core.util.sm.SM2Coder;
 import io.github.taybct.tool.core.util.sm.SM3Coder;
@@ -23,7 +25,10 @@ import io.github.taybct.tool.core.util.sm.SM4Coder;
 import lombok.SneakyThrows;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 /**
  * <pre>
@@ -33,7 +38,6 @@ import org.springframework.boot.test.context.SpringBootTest;
  * @author XiJieYin
  * @since 2024/8/31 02:07
  */
-@SpringBootTest
 public class GenKeys {
 
     @SneakyThrows
@@ -90,5 +94,78 @@ public class GenKeys {
         sm2Key();
         sm3Key();
         sm4Key();
+    }
+
+    /**
+     * 轮换项目专属证书/密钥（由 taybct.py init / keys rotate 调用）。
+     * <p>
+     * 环境变量：
+     * TAYBCT_KEY_DIR - 输出目录（必填，通常是 *-common 或 run 的 src/main/resources）
+     * TAYBCT_KEY_VALIDITY_DAYS - 证书有效期天数（默认 3650）
+     * TAYBCT_DEFAULT_PASSWORD - 重置后的默认用户密码明文（默认 123456）
+     * TAYBCT_RESULT_FILE - 可选，结果文件（首行 password=SM4(SM3(明文))）
+     */
+    @SneakyThrows
+    @Test
+    public void rotate() {
+        String dir = System.getenv("TAYBCT_KEY_DIR");
+        if (dir == null || dir.isBlank()) {
+            throw new IllegalStateException("TAYBCT_KEY_DIR 未设置");
+        }
+        Files.createDirectories(Paths.get(dir));
+        String base = dir.replace('\\', '/');
+        if (!base.endsWith("/")) {
+            base = base + "/";
+        }
+        long validityDays = Long.parseLong(System.getenv().getOrDefault("TAYBCT_KEY_VALIDITY_DAYS", "3650"));
+        long expiresIn = validityDays * 24L * 3600L;
+        String plain = System.getenv().getOrDefault("TAYBCT_DEFAULT_PASSWORD", "123456");
+
+        X500Name rsaName = RSACoder.createStdBuilder().build();
+        genRsaCert("jwt", "jwt", rsaName, expiresIn, base);
+        genRsaCert("rsa", "rsa", rsaName, expiresIn, base);
+        X500Name sm2Name = SM2Coder.createStdBuilder().build();
+        genSM2Cert("sm2", sm2Name, expiresIn, base);
+        SM3Coder.genSM3SecretKey(base + "sm3.key");
+        SM4Coder.genSM4SecretKey(base + "sm4.key");
+
+        byte[] sm3Key = Files.readAllBytes(Paths.get(base + "sm3.key"));
+        byte[] sm4Key = Files.readAllBytes(Paths.get(base + "sm4.key"));
+        String digest = new SM3(sm3Key).digestHex(plain, StandardCharsets.UTF_8);
+        String encoded = new SymmetricCrypto("SM4/ECB/PKCS5Padding", sm4Key)
+                .encryptBase64(digest, StandardCharsets.UTF_8);
+
+        String resultFile = System.getenv("TAYBCT_RESULT_FILE");
+        if (resultFile != null && !resultFile.isBlank()) {
+            String content = "password=" + encoded + "\n"
+                    + "default-password=" + plain + "\n"
+                    + "validity-days=" + validityDays + "\n";
+            Files.writeString(Paths.get(resultFile), content, StandardCharsets.UTF_8);
+        }
+        System.out.println("TAYBCT_KEY_ROTATE_OK");
+    }
+
+    @SneakyThrows
+    private static void genRsaCert(String alias, String name, X500Name name500, long expiresIn, String base) {
+        String key = base + name + ".key";
+        String cer = base + name + ".cer";
+        String jks = base + name + ".jks";
+        RSACoder.genRSACACert(alias, "taybct", name500, name500, expiresIn,
+                certificateBuilder -> {
+                }, new String[]{key, cer, jks});
+        Files.deleteIfExists(Paths.get(key));
+        Files.deleteIfExists(Paths.get(cer));
+    }
+
+    @SneakyThrows
+    private static void genSM2Cert(String alias, X500Name name500, long expiresIn, String base) {
+        String key = base + alias + ".key";
+        String cer = base + alias + ".cer";
+        String jks = base + alias + ".jks";
+        SM2Coder.genSM2CACert(alias, "taybct", name500, name500, expiresIn,
+                certificateBuilder -> {
+                }, new String[]{key, cer, jks});
+        Files.deleteIfExists(Paths.get(key));
+        Files.deleteIfExists(Paths.get(cer));
     }
 }

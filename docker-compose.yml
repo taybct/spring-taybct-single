@@ -1,0 +1,116 @@
+# Spring TayBct Single 本地开发中间件（与 spec/compatibility-matrix.yaml 的 local-dev 段对应）
+# single 为本地配置文件模式，不依赖 Nacos；必需服务：postgres / redis
+# 用法：python taybct.py init      （自动启动必需服务：postgres / redis）
+# 可选：python taybct.py init --with mq       （额外启动 rabbitmq）
+#       python taybct.py init --with rustfs   （额外启动 RustFS 对象存储，S3 兼容，替代 MinIO）
+#       python taybct.py init --with es       （额外启动 Elasticsearch 8，单节点、本地关闭安全认证）
+#       python taybct.py init --with elk      （额外启动 Elasticsearch + Logstash，同步 api_log 表到 taybct_api_log 索引）
+# 直接使用：docker compose up -d postgres redis [--profile mq --profile rustfs --profile es --profile logstash]
+# 注意：生产环境中间件由运维负责，本文件仅用于本地开发。
+# 宿主机端口均由环境变量控制（如 TAYBCT_POSTGRES_PORT、TAYBCT_RABBITMQ_PORT 等，默认见下方端口映射）；
+# 端口被占用时 taybct.py init 会自动换空闲宿主机端口并写入 .taybct/ports.json（可手动用环境变量覆盖）。
+# Logstash 说明：
+#   - 默认按 single 开发数据源 PostgreSQL 的 api_log 表同步；如需改为 SQLite：
+#     TAYBCT_LOGSTASH_PIPELINE=api-log-sqlite.conf 并设置 TAYBCT_LOGSTASH_JDBC_URL（容器内路径 /usr/share/logstash/data/ini/sqlite/taybct.db）
+#   - JDBC 驱动 jar 缓存在 .taybct/jdbc/（由 taybct.py init --with logstash 准备，不入库）；索引模板见 _ini/logstash/taybct_api_log.json
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: taybct-single-postgres
+    environment:
+      POSTGRES_DB: taybct
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "${TAYBCT_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - taybct-single-pg-data:/var/lib/postgresql/data
+      - ./_ini/pgsql/taybct.sql:/docker-entrypoint-initdb.d/01-taybct.sql:ro
+      - ./_ini/pgsql/scheduled_log_centralized.sql:/docker-entrypoint-initdb.d/02-scheduled-log-centralized.sql:ro
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2
+    container_name: taybct-single-redis
+    ports:
+      - "${TAYBCT_REDIS_PORT:-6379}:6379"
+    restart: unless-stopped
+
+  rabbitmq:
+    # 延迟消息插件 rabbitmq_delayed_message_exchange 不在官方镜像内，由 taybct.py init --with mq 下载并安装启用（缓存 .taybct/rabbitmq/）
+    image: rabbitmq:3.13-management
+    container_name: taybct-single-rabbitmq
+    profiles: ["mq"]
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+      RABBITMQ_DEFAULT_VHOST: taybct
+    ports:
+      - "${TAYBCT_RABBITMQ_PORT:-5672}:5672"
+      - "${TAYBCT_RABBITMQ_MGMT_PORT:-15672}:15672"
+    restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.18.8
+    container_name: taybct-single-elasticsearch
+    profiles: ["es"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "${TAYBCT_ES_PORT:-9200}:9200"
+    volumes:
+      - taybct-single-es-data:/usr/share/elasticsearch/data
+    restart: unless-stopped
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.18.8
+    container_name: taybct-single-logstash
+    profiles: ["logstash"]
+    depends_on:
+      - elasticsearch
+    environment:
+      LS_JAVA_OPTS: "-Xms256m -Xmx256m"
+      ES_HOSTS: "http://elasticsearch:9200"
+      # 默认同步 single 开发数据源 PostgreSQL 的 api_log 表；连容器内 postgres 可改为 jdbc:postgresql://postgres:5432/taybct
+      TAYBCT_LOGSTASH_JDBC_URL: "${TAYBCT_LOGSTASH_JDBC_URL:-jdbc:postgresql://host.docker.internal:5432/taybct}"
+      TAYBCT_LOGSTASH_JDBC_DRIVER_CLASS: "${TAYBCT_LOGSTASH_JDBC_DRIVER_CLASS:-org.postgresql.Driver}"
+      TAYBCT_LOGSTASH_JDBC_DRIVER_LIBRARY: "${TAYBCT_LOGSTASH_JDBC_DRIVER_LIBRARY:-/usr/share/logstash/vendor/jdbc/postgresql-42.7.8.jar}"
+      TAYBCT_LOGSTASH_JDBC_USER: "${TAYBCT_LOGSTASH_JDBC_USER:-postgres}"
+      TAYBCT_LOGSTASH_JDBC_PASSWORD: "${TAYBCT_LOGSTASH_JDBC_PASSWORD:-password}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./_ini/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./.taybct/jdbc:/usr/share/logstash/vendor/jdbc:ro
+      - ./_ini:/usr/share/logstash/data/ini:ro
+    ports:
+      - "${TAYBCT_LOGSTASH_PORT:-9600}:9600"
+    command: ["logstash", "-f", "/usr/share/logstash/pipeline/${TAYBCT_LOGSTASH_PIPELINE:-api-log-pg.conf}"]
+    restart: unless-stopped
+
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    container_name: taybct-single-rustfs
+    profiles: ["rustfs"]
+    environment:
+      RUSTFS_ACCESS_KEY: "taybct"
+      RUSTFS_SECRET_KEY: "dGF5YmN0Cg=="
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_VOLUMES: /data
+    ports:
+      - "${TAYBCT_RUSTFS_PORT:-19000}:9000"
+      - "${TAYBCT_RUSTFS_CONSOLE_PORT:-19001}:9001"
+    volumes:
+      - taybct-single-rustfs-data:/data
+    restart: unless-stopped
+
+volumes:
+  taybct-single-pg-data:
+  taybct-single-es-data:
+  taybct-single-rustfs-data:

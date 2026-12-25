@@ -6,28 +6,10 @@
 
 ## Docker Registry 用户和密码配置
 
-> docker login 127.0.0.1:5000
-
-
-## 用户和密码base64
+首次推送前在本地登录（按提示输入你自己的仓库账号密码，不要使用或提交公开示例凭据）：
 
 ```bash
-$ echo taybct:taybct | base64
-eGlhb2JhaTp4aWFvYmFpCg==
-$ echo eGlhb2JhaTp4aWFvYmFpCg== | base64 -d
-taybct:taybct
+docker login 127.0.0.1:5000
 ```
 
-在 ./docker/config.json 添加如下内容
-
-```json
-{
-        "auths": {
-                "127.0.0.1:5000": {
-                  "auth": "eGlhb2JhaTp4aWFvYmFpCg=="
-                }
-        },
-        "credsStore": "desktop",
-        "currentContext": "default"
-}
-```
+登录成功后凭据由 Docker 保存在本机 `~/.docker/config.json`，后续 `docker push` 自动使用。仓库代码中不再提供默认账号密码；如需在 CI 或 Maven `dockerfile-maven-plugin` 中使用，请通过系统环境变量 `DOCKER_REGISTRY_USERNAME` / `DOCKER_REGISTRY_PASSWORD` 注入。

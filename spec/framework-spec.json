@@ -1,0 +1,426 @@
+{
+  "schema": "taybct-framework-spec/1",
+  "framework": {
+    "name": "spring-taybct",
+    "scaffold": "single",
+    "architecture": "modular-monolith",
+    "line": "3.5.x",
+    "version": "3.5.6",
+    "groupId": "io.github.taybct",
+    "lts": true,
+    "baseline": {
+      "jdk": "21",
+      "springBoot": "3.5.16",
+      "springFramework": "6.2.19",
+      "springSecurity": "6.5.11",
+      "springCloud": "2025.0.3",
+      "springCloudAlibaba": "2025.0.0.0",
+      "jackson": "2.21.4",
+      "bouncycastle": "1.87"
+    }
+  },
+  "distribution": {
+    "bom": "io.github.taybct:spring-taybct-tools-dependencies:3.5.6",
+    "archetype": "io.github.taybct:spring-taybct-single-archetype:3.5.6",
+    "docs": "https://mangocrisp.github.io/code/taybct/",
+    "versionsManifest": "https://mangocrisp.github.io/code/taybct/versions.json",
+    "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/"
+  },
+  "documents": {
+    "agents": "AGENTS.md",
+    "llms": "llms.txt",
+    "frameworkSpec": "spec/framework-spec.json",
+    "compatibilityMatrix": "spec/compatibility-matrix.yaml",
+    "changelog": "spec/changelog.json"
+  },
+  "versionContract": {
+    "frameworkVersionSources": [
+      "pom.xml: spring-taybct-tools.version",
+      "gradle.properties: taybct-project.spring-taybct-tools.version"
+    ],
+    "springBootVersionSources": [
+      "pom.xml: spring-boot.version",
+      "gradle.properties: taybct-project.spring-boot.version"
+    ],
+    "thirdPartyPolicy": "All third-party dependency versions are managed by spring-taybct-tools-dependencies (BOM). Module build files must not declare versions; root build files must not add version properties.",
+    "buildTools": [
+      "maven",
+      "gradle"
+    ],
+    "enforcedBy": [
+      "check-version-sync.py"
+    ]
+  },
+  "layers": {
+    "L1": {
+      "name": "framework",
+      "owner": "framework",
+      "editable": false,
+      "description": "Framework implementation: BOM and starter/tool jars consumed from Maven Central. Source is not part of this project; read-only.",
+      "coordinates": [
+        "io.github.taybct:spring-taybct-tools-dependencies",
+        "io.github.taybct:spring-taybct-tool-*"
+      ],
+      "forbiddenPackagePrefixes": [
+        "io.github.taybct.tool",
+        "io.github.mangocrisp"
+      ]
+    },
+    "L2": {
+      "name": "scaffold",
+      "owner": "framework",
+      "editable": "default-readonly",
+      "description": "Thin scaffolding and templates. Change only with an explicit reason, keep Maven and Gradle in sync, and update related docs.",
+      "paths": [
+        "pom.xml",
+        "build.gradle",
+        "settings.gradle",
+        "gradle.properties",
+        "gradle/**",
+        "gradlew*",
+        "maven-command.sh",
+        "Dockerfile",
+        "run.sh",
+        "build.sh",
+        "push.sh",
+        "docker-*.sh",
+        "docker/**",
+        "shell/**",
+        "_ini/**",
+        "docs/**",
+        "spec/**",
+        "README.md",
+        "AGENTS.md",
+        "llms.txt",
+        "LICENSE",
+        "NOTICE",
+        "THIRD-PARTY.txt",
+        "check-class-override.py",
+        "check-version-sync.py",
+        "taybct.py",
+        "taybct",
+        "taybct.cmd",
+        "docker-compose.yml",
+        "**/src/main/resources/application*.yml",
+        "**/src/main/resources/bootstrap.yml",
+        "*-api/**",
+        "*-common/**",
+        "*-auth/**",
+        "run/pom.xml",
+        "run/build.gradle",
+        "run/src/main/resources/**"
+      ]
+    },
+    "L3": {
+      "name": "business",
+      "owner": "project",
+      "editable": true,
+      "description": "Business code written by the team and AI.",
+      "paths": [
+        "*-modules/*/src/main/java/**",
+        "*-modules/*/src/main/resources/**",
+        "*-admin/*/src/main/java/**",
+        "*-admin/*/src/main/resources/**",
+        "run/src/main/java/**"
+      ],
+      "packageRule": "Business classes belong in scaffold project packages (io.github.taybct.module.*, io.github.taybct.admin.*, io.github.taybct.common.*, io.github.taybct.single.*, etc.) or in the root package generated from your own groupId/package (for example com.example.demo.single). Never create classes in the framework implementation packages io.github.taybct.tool.* or io.github.mangocrisp.*, or with the same FQCN as a class shipped in framework jars. The run module holds startup wiring; only change the business parts and keep the startup chain intact."
+    }
+  },
+  "projectLayout": {
+    "rootModules": [
+      "*-api",
+      "*-modules",
+      "*-admin",
+      "*-auth",
+      "*-common",
+      "run"
+    ],
+    "businessModules": [
+      "*-module-system",
+      "*-module-scheduling",
+      "*-module-lf",
+      "*-module-online-doc"
+    ],
+    "adminModules": [
+      "*-admin-log",
+      "*-admin-file",
+      "*-admin-websocket"
+    ],
+    "entryModules": [
+      "run"
+    ],
+    "commonStartupModules": [
+      "run"
+    ],
+    "configLoading": {
+      "mode": "local-files",
+      "path": "run/src/main/resources",
+      "nacosRequired": false,
+      "profiles": [
+        "dev",
+        "test",
+        "prod"
+      ],
+      "note": "single does not use Nacos; configuration is loaded from run/src/main/resources/application.yml and application-*.yml."
+    },
+    "initAssets": [
+      "_ini/pgsql/taybct.sql",
+      "_ini/sqlite/taybct.db",
+      "_ini/shell/"
+    ],
+    "defaultHttpPort": 9102,
+    "defaultHttpModule": "run"
+  },
+  "requiredBaseTypes": [
+    {
+      "kind": "controller",
+      "type": "io.github.taybct.tool.core.bean.controller.BaseController",
+      "usage": "implements BaseController<Entity, Service> and returns the service from getBaseService()"
+    },
+    {
+      "kind": "service",
+      "type": "io.github.taybct.tool.core.bean.service.BaseServiceImpl",
+      "usage": "extends BaseServiceImpl<Mapper, Entity> and implements the module service interface"
+    },
+    {
+      "kind": "mapper",
+      "type": "com.baomidou.mybatisplus.core.mapper.BaseMapper",
+      "usage": "extends BaseMapper<Entity>"
+    },
+    {
+      "kind": "entity",
+      "type": "io.github.taybct.tool.core.bean.BaseEntity",
+      "usage": "extends BaseEntity or the matching logic-delete variant (for example DeleteLogicEntity); annotate the class with @TableName"
+    },
+    {
+      "kind": "response",
+      "type": "io.github.taybct.tool.core.result.R",
+      "usage": "return R.data(...) / R.fail(...) as in existing controllers"
+    }
+  ],
+  "coreAnnotations": [
+    {
+      "name": "@ApiLog",
+      "type": "io.github.taybct.tool.core.annotation.ApiLog",
+      "purpose": "Operation logging; supports ignoreSavePropertiesType for non-serializable parameters or return types"
+    },
+    {
+      "name": "@WebLog",
+      "type": "io.github.taybct.tool.core.annotation.WebLog",
+      "purpose": "Web access logging"
+    },
+    {
+      "name": "@DataScope",
+      "type": "io.github.taybct.tool.core.annotation.DataScope",
+      "purpose": "Data permission scope"
+    },
+    {
+      "name": "@ApiVersion",
+      "type": "io.github.taybct.tool.core.annotation.ApiVersion",
+      "purpose": "API version prefix"
+    },
+    {
+      "name": "@Encrypted",
+      "type": "io.github.taybct.tool.core.annotation.Encrypted",
+      "purpose": "Field encryption"
+    },
+    {
+      "name": "@TableFieldJSON",
+      "type": "io.github.taybct.tool.core.annotation.TableFieldJSON",
+      "purpose": "JSON column mapping"
+    },
+    {
+      "name": "@SyncToAnywhere",
+      "type": "io.github.taybct.tool.core.annotation.SyncToAnywhere",
+      "purpose": "Data synchronization between data sources"
+    },
+    {
+      "name": "@Scheduler",
+      "type": "io.github.taybct.tool.core.annotation.Scheduler",
+      "purpose": "Scheduled task definition"
+    }
+  ],
+  "rules": [
+    {
+      "id": "no-classpath-shadowing",
+      "severity": "error",
+      "summary": "Do not create classes or interfaces in the framework implementation packages io.github.taybct.tool.* or io.github.mangocrisp.*, or with the same FQCN as a class shipped in framework jars (including framework-patched third-party classes), to shadow framework classes. Scaffold/business packages such as io.github.taybct.module.* and io.github.taybct.admin.* are allowed.",
+      "check": "check-class-override.py"
+    },
+    {
+      "id": "bom-managed-versions",
+      "severity": "error",
+      "summary": "Third-party versions are managed by the BOM only. Do not declare versions in module build files and do not add version properties to the root build files.",
+      "check": "check-version-sync.py"
+    },
+    {
+      "id": "no-production-actions",
+      "severity": "error",
+      "summary": "AI and development workflow must not perform deployment or production actions: no connecting to production databases or middleware, no production DDL/DML, no changing production configs, no pushing production images."
+    },
+    {
+      "id": "no-secrets-in-repo",
+      "severity": "error",
+      "summary": "Do not commit secrets, passwords, private keys, tokens or real .env values. Docker registry credentials come from environment variables only."
+    },
+    {
+      "id": "rotate-default-keys",
+      "severity": "error",
+      "summary": "The scaffold bundles public default keystores/keys (jwt.jks, rsa.jks, sm2.jks, sm3.key, sm4.key) that anyone can decrypt or forge. First init must rotate them via GenKeys#rotate (project-specific keys) and reset all sys_user passwords to SM3(123456)+SM4 while re-encrypting ENC(...) configs; do not keep the bundled defaults for shared or production use (--keep-keys is local debugging only and verify warns). Do not commit generated project keys.",
+      "check": "python taybct.py keys status"
+    },
+    {
+      "id": "keep-dual-build",
+      "severity": "error",
+      "summary": "Keep Maven and Gradle builds in sync. Do not introduce a second build system or change the multi-module structure."
+    },
+    {
+      "id": "respect-layer-ownership",
+      "severity": "error",
+      "summary": "Only modify L3 business code; L1 is read-only; L2 is read-only by default."
+    },
+    {
+      "id": "sync-schema-changes",
+      "severity": "warning",
+      "summary": "Database schema changes must first update the initialization SQL or SQLite database under _ini/ and be verified locally."
+    },
+    {
+      "id": "reuse-conventions",
+      "severity": "info",
+      "summary": "Reuse the existing response wrapper, paging, exception handling, permission annotations, audit logging and tenant context; do not build a parallel mechanism."
+    }
+  ],
+  "extensionPoints": {
+    "preferredOrder": [
+      "configuration properties (existing application.yml / Nacos config keys)",
+      "framework interfaces with default implementations; register your own bean in your business package",
+      "beans guarded by @ConditionalOnMissingBean",
+      "SPI, event listeners, custom validators",
+      "temporary workaround: subclass or compose framework classes inside your own business package and record it in _ini/patches/"
+    ],
+    "mechanisms": [
+      {
+        "name": "@ConditionalOnMissingBean",
+        "usage": "Define a bean in your business package to replace a default framework bean; the framework backs off its default implementation."
+      },
+      {
+        "name": "configuration properties",
+        "usage": "Extend behavior through documented keys such as taybct.file.zip-option or scheduled-log-centralized.enabled."
+      },
+      {
+        "name": "service interfaces",
+        "usage": "Implement the module service interface and register it with @Service under your own business package."
+      },
+      {
+        "name": "framework annotations",
+        "usage": "Use @ApiLog, @DataScope, @Encrypted, @TableFieldJSON, @SyncToAnywhere and other core annotations on business classes, fields or methods."
+      },
+      {
+        "name": "Spring beans",
+        "usage": "Declare a Spring bean that customizes or wraps framework components without copying framework classes."
+      }
+    ],
+    "forbidden": [
+      "creating classes in the framework implementation packages io.github.taybct.tool.* or io.github.mangocrisp.* (or reusing a FQCN shipped in framework jars)",
+      "copying framework source into this project to pin old behavior",
+      "editing jars or using shaded or renamed jars to bypass version constraints"
+    ]
+  },
+  "checks": [
+    {
+      "name": "class-override",
+      "command": "python check-class-override.py",
+      "required": true,
+      "scope": "framework implementation package declarations (io.github.taybct.tool.*, io.github.mangocrisp.*) and framework-patched FQCNs"
+    },
+    {
+      "name": "version-sync",
+      "command": "python check-version-sync.py",
+      "required": true,
+      "scope": "root pom.xml vs gradle.properties"
+    },
+    {
+      "name": "project-keys",
+      "command": "python taybct.py verify",
+      "required": true,
+      "scope": "jwt.jks/rsa.jks/sm2.jks/sm3.key/sm4.key must not match bundled public defaults in _ini/keys/bundled-fingerprints.json (verify reports WARN until rotated; init rotates automatically)"
+    }
+  ],
+  "commands": {
+    "build": {
+      "maven": "mvn -B clean package",
+      "gradle": "./gradlew build",
+      "gradleWindows": "gradlew.bat build"
+    },
+    "init": {
+      "command": "python taybct.py init",
+      "mode": "local only",
+      "note": "Start required middleware via docker-compose.yml (postgres, redis; --with mq adds rabbitmq), and initialize PostgreSQL with _ini/pgsql/taybct.sql when reachable. Occupied host ports are remapped to free host ports and fresh containers are started there (mapping stored in .taybct/ports.json and reused on later init/run; Nacos main and gRPC ports are chosen as +1000 pairs; imports rewrite Nacos middleware ports and single re-encrypts the application-datasource ENC URL; run injects matching Nacos address and Redis/MQ/ES/RustFS ports). Compose host ports can also be overridden with TAYBCT_*_PORT env vars. Missing images are pulled with fallback (--registry / TAYBCT_IMAGE_REGISTRY -> Docker configured mirrors -> registry-1.docker.io direct) and tagged to the matrix image name; use --no-pull with images load for offline hosts. Optional middleware via --with: mq (rabbitmq), es (elasticsearch), logstash/elk (elasticsearch + logstash syncing the api_log table to the taybct_api_log index per _ini/logstash/pipeline), rustfs (RustFS S3-compatible object storage replacing MinIO). init --with logstash prepares JDBC drivers in .taybct/jdbc and applies _ini/logstash/taybct_api_log.json when Elasticsearch is reachable. First init also rotates the bundled public default certificates/keys (jwt.jks, rsa.jks, sm2.jks, sm3.key, sm4.key in run/src/main/resources) via GenKeys#rotate when they still match _ini/keys/bundled-fingerprints.json, re-encrypts ENC(...) config values with the new sm4 key, and resets every sys_user password to SM3(default password) then SM4 (default 123456 via --default-password; updates _ini/pgsql/taybct.sql and initialized local PostgreSQL). Re-running init skips rotation once keys are project-specific; --keep-keys skips rotation (not recommended; verify warns). When mq is enabled, init also downloads rabbitmq_delayed_message_exchange-3.13.0.ez (cached in .taybct/rabbitmq/, override URL with TAYBCT_RABBITMQ_PLUGIN_URL) into the rabbitmq container, enables it online and verifies it reaches the running [E*] state so x-delayed-message exchanges work."
+    },
+    "keys": {
+      "status": "python taybct.py keys status",
+      "rotate": "python taybct.py keys rotate",
+      "note": "The scaffold ships public default keys (jwt.jks, rsa.jks, sm2.jks, sm3.key, sm4.key) and _ini/keys/bundled-fingerprints.json; first init rotates them automatically. keys rotate regenerates project-specific keys via GenKeys#rotate, re-encrypts ENC(...) values, resets all sys_user passwords to SM3(123456)+SM4 (--default-password to change), and updates local PostgreSQL and SQL/SQLite seeds unless --skip-db. --validity-days defaults to 3650."
+    },
+    "run": {
+      "command": "python taybct.py run",
+      "stop": "python taybct.py run --stop",
+      "mode": "local only",
+      "note": "Build, start the run module in the background, wait for readiness, and record process state in .taybct/run.json. Default port is 9102. Middleware must be started first via python taybct.py init."
+    },
+    "images": {
+      "save": "python taybct.py images save",
+      "load": "python taybct.py images load",
+      "offlineInit": "python taybct.py init --no-pull",
+      "note": "Export middleware images to .taybct/images/*.tar (runtime artifact, gitignored, excluded from archetype) and import them on offline/intranet hosts; do not commit image tarballs to the repository."
+    },
+    "verify": [
+      "python taybct.py verify",
+      "python check-class-override.py",
+      "python check-version-sync.py"
+    ]
+  },
+  "upgrade": {
+    "versionFiles": [
+      "pom.xml",
+      "gradle.properties"
+    ],
+    "steps": [
+      "Read the target version entry in spec/changelog.json (breaking, migrations, manualConfirm).",
+      "Check spec/compatibility-matrix.yaml for JDK, Spring Boot, Spring Cloud and middleware requirements.",
+      "Change spring-taybct-tools.version in pom.xml and taybct-project.spring-taybct-tools.version in gradle.properties.",
+      "Run python check-version-sync.py.",
+      "Build with Maven and Gradle, run locally and verify.",
+      "Apply migrations and handover items from spec/changelog.json."
+    ],
+    "breakingPolicy": "If the changelog entry has breaking=true, stop and review migrations and manualConfirm before upgrading."
+  },
+  "ai": {
+    "mustRead": [
+      "AGENTS.md",
+      "llms.txt",
+      "spec/framework-spec.json",
+      "spec/compatibility-matrix.yaml"
+    ],
+    "allowedWriteScopes": [
+      "*-modules/*/src/main/java/**",
+      "*-modules/*/src/main/resources/**",
+      "*-admin/*/src/main/java/**",
+      "*-admin/*/src/main/resources/**",
+      "run/src/main/java/**"
+    ],
+    "forbiddenWriteScopes": [
+      "*-api/**",
+      "*-common/**",
+      "*-auth/**",
+      "run/src/main/resources/**",
+      "_ini/**",
+      "spec/**",
+      "AGENTS.md",
+      "llms.txt",
+      "check-*.py"
+    ],
+    "productionAccess": false,
+    "requiresLocalVerification": true
+  }
+}

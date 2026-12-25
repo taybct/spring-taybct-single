@@ -1,0 +1,489 @@
+{
+  "schema": "taybct-changelog/1",
+  "framework": "spring-taybct",
+  "line": "3.5.x",
+  "current": "3.5.6",
+  "updatedAt": "2026-12-24",
+  "note": "Entries are ordered newest first. For a version upgrade read the target entry: breaking, migrations, middleware, handover, manualConfirm.",
+  "entries": [
+    {
+      "version": "3.5.6",
+      "kind": "release",
+      "from": "3.5.5",
+      "releasedAt": "2026-12-24",
+      "breaking": false,
+      "security": true,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.16",
+        "springCloud": "2025.0.3",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.6",
+        "cloudArchetype": "3.5.6",
+        "singleArchetype": "3.5.6"
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.6.html",
+      "changes": [
+        "移除 RSA/SM2 默认口令，改为 @NotBlank 必填校验（启动时未配置直接报错）",
+        "移除 WebSecurityConfigurer 默认用户名与口令，改为必须显式配置",
+        "Bouncy Castle 统一为 bcprov-jdk18on 1.87，移除 bcprov-jdk15on 与 bcprov-ext-jdk18on",
+        "升级 Spring Framework 6.2.19、Spring Security 6.5.11、OAuth2 Authorization Server 1.5.8、Jackson 2.21.4、Fastjson2 2.0.64",
+        "Spring Cloud 版本交由 spring-taybct-tools-dependencies BOM 统一管理，新增 check-version-sync.py 版本同步校验",
+        "PDF 压缩增加输入限制：默认单文件 50MB、页数 500（可通过 CompressionOptions 调整）",
+        "新增业务模块 spring-taybct-module-business 与字典翻译 Dubbo 接口 ISysDictApi",
+        "移除工具包 StringPool 与旧工具方法，统一使用 MyBatis-Plus StringPool 与 Spring MethodParameter",
+        "执行 Apache 2.0 开源合规清理（文件头、产物 LICENSE/NOTICE、THIRD-PARTY.txt）"
+      ],
+      "migrations": [
+        {
+          "type": "config",
+          "summary": "升级前必须显式配置 RSA/SM2 密钥口令与 WebSecurityConfigurer 凭据；默认口令已移除，未配置会导致启动校验失败。",
+          "reference": "AGENTS.md / README.md"
+        },
+        {
+          "type": "code",
+          "summary": "ClassUtil.getMethodParameter/getAnnotation 已移除，迁移到 Spring MethodParameter 或 ReflectUtil.getMethodParameter；原 tool.core.util.StringPool 改用 MyBatis-Plus StringPool。",
+          "reference": "3.5.6 release notes"
+        },
+        {
+          "type": "sql",
+          "summary": "表结构无变化（PostgreSQL 与 SQLite 均为 47 张表），无需执行 DDL 迁移。",
+          "reference": "_ini/pgsql/taybct.sql"
+        },
+        {
+          "type": "build",
+          "summary": "根 pom 只保留 Java、Spring Boot、框架版本与插件版本，其余依赖版本由 BOM 管理；升级后运行 check-version-sync.py。",
+          "reference": "check-version-sync.py"
+        }
+      ],
+      "middleware": [
+        {
+          "name": "nacos",
+          "action": "client-only",
+          "requires-restart": true
+        }
+      ],
+      "handover": [
+        "本版无中间件升级动作；应用重启后检查认证服务与网关健康状态。",
+        "确认部署环境已注入 RSA/SM2 口令与 WebSecurityConfigurer 凭据，再执行滚动重启。"
+      ],
+      "manualConfirm": [
+        "生产环境必须配置 RSA/SM2 口令与安全凭据（未配置将启动失败）。",
+        "如使用 PDF 压缩功能，确认 50MB / 500 页默认限制满足业务，必要时通过 CompressionOptions 调整。"
+      ]
+    },
+    {
+      "version": "3.5.5",
+      "kind": "release",
+      "from": "3.5.4",
+      "releasedAt": "2026-09-20",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.16",
+        "springCloud": "2025.0.3",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.5",
+        "cloudArchetype": "3.5.5",
+        "singleArchetype": null
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.5.html",
+      "changes": [
+        "升级 Spring Boot 3.5.16、Spring Cloud 2025.0.3",
+        "工具包新增图片与 PDF 压缩上传（FileCompressionOption、CompressionOptions、PdfCompressUtil）",
+        "Controller 统一重构：IXxxController 与 XxxControllerRegister 合并为 XxxController 直接实现",
+        "微服务各模块 bootstrap.yml 调整为 application.yml，适配新版 Spring Cloud Alibaba 配置加载规范",
+        "新增网关限流与异常处理（sentinel-gateway-flow.json、sentinel-gateway-api.json）及网关内置前端静态资源（static/pureadmin）",
+        "新增 SQLite 兼容支持与初始化数据库 _ini/sqlite/taybct.db",
+        "删除旧接口与旧工具方法（FullBaseController、IBaseService 旧方法、MyBatisUtil 旧方法）"
+      ],
+      "migrations": [
+        {
+          "type": "config",
+          "summary": "微服务模块 bootstrap.yml 改为 application.yml（Spring Cloud Alibaba 2025.x 不再使用 bootstrap 加载配置）。",
+          "reference": "application.yml"
+        },
+        {
+          "type": "code",
+          "summary": "自定义 IXxxController / XxxControllerRegister 需按统一 XxxController 写法调整；移除对 FullBaseController、IBaseService 旧方法、tool.core.util.StringPool 的引用。",
+          "reference": "3.5.5 release notes"
+        },
+        {
+          "type": "sql",
+          "summary": "表结构无变化（PostgreSQL 与 SQLite 均为 47 张表）；如使用 SQLite 可使用 _ini/sqlite/taybct.db 初始化。",
+          "reference": "_ini/sqlite/taybct.db"
+        }
+      ],
+      "middleware": [
+        {
+          "name": "nacos",
+          "action": "client-only",
+          "requires-restart": true
+        }
+      ],
+      "handover": [
+        "刷新 Nacos 配置集（使用最新 _ini/nacos/nacos-config.zip 重新导入），确认配置组与命名空间一致。",
+        "发布物配置文件名已由 bootstrap.yml 调整为 application.yml，部署脚本或启动参数如有引用需同步更新。"
+      ],
+      "manualConfirm": [
+        "确认已完成 Controller 写法迁移与 bootstrap.yml 到 application.yml 的调整。",
+        "single 脚手架在 3.5.5 未发布 archetype，single 用户可直接使用 3.5.4 或等待 3.5.6。"
+      ],
+      "notes": "3.5.5 仅发布 cloud archetype；single archetype 在本版本缺号。"
+    },
+    {
+      "version": "3.5.4.1",
+      "kind": "hotfix",
+      "from": "3.5.4",
+      "releasedAt": "2026-07-27",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.4.1",
+        "cloudArchetype": null,
+        "singleArchetype": null
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.5.html",
+      "changes": [
+        "工具包热修复：所有 setAccessible(true) 改为 trySetAccessible()，适配 JDK 21 强封装检查",
+        "仅发布 BOM 与工具包，archetype 无独立版本"
+      ],
+      "migrations": [],
+      "middleware": [],
+      "handover": [
+        "仅工具包依赖版本升级；无数据库与中间件变更。"
+      ],
+      "manualConfirm": []
+    },
+    {
+      "version": "3.5.4",
+      "kind": "release",
+      "from": "3.5.3",
+      "releasedAt": "2026-07-21",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.4",
+        "cloudArchetype": "3.5.4",
+        "singleArchetype": "3.5.4"
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.4.html",
+      "changes": [
+        "@ApiLog 内置忽略无法序列化参数类型，并新增 ignoreSavePropertiesType 属性",
+        "匿名用户与匿名租户日志记录修复（AppConstants.ANONYMOUS）",
+        "数据同步工具字符串转义修复（Oracle / PostgreSQL 到 MySQL）",
+        "PostgreSQL 初始化脚本新增 13 个索引（api_log、lf_process、lf_todo、scheduled_log、sys_dept、sys_menu、sys_role、sys_notice_user、sys_user），表结构不变",
+        "OnlineDocControllerRegister 下载异常改为日志记录；SysUserSafeIn 移除错误的 @TableName 注解",
+        "工具包 spring-taybct-tools 升级到 3.5.4，central-publishing-maven-plugin 升级到 0.8.0"
+      ],
+      "migrations": [
+        {
+          "type": "sql-optional",
+          "summary": "表结构无变化；可参考 _ini/pgsql/taybct.sql 为 api_log 等表补充 13 个索引（由 DBA 评估后执行）。",
+          "reference": "_ini/pgsql/taybct.sql"
+        }
+      ],
+      "middleware": [],
+      "handover": [
+        "可选优化：如已存在旧库，由 DBA 评估并执行上述索引补充；表结构无变更。"
+      ],
+      "manualConfirm": [
+        "如操作日志出现自定义类型无法序列化，在 @ApiLog 上配置 ignoreSavePropertiesType。"
+      ]
+    },
+    {
+      "version": "3.5.3",
+      "kind": "release",
+      "from": "3.5.2",
+      "releasedAt": "2026-05-13",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.3",
+        "cloudArchetype": "3.5.3",
+        "singleArchetype": "3.5.3"
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.3.html",
+      "changes": [
+        "新增定时任务控制台日志管理模块 spring-taybct-tool-scheduled-log-centralized（屏蔽日志并入库）",
+        "SQL 注入防护优化：SqlPageParams 支持排序字段过滤，并启用 MyBatis-Plus checkSqlInjection",
+        "修复 WebSocket 多模块并发问题（统一入口改造）",
+        "新增 AnnotationScanner、ResourceUtil；分布式任务调度改为按配置/数据库注册，@Scheduler 不再自动注册 bean",
+        "缓存前缀支持 -Dtaybct.cache.prefix 或环境变量 taybct_cache_prefix 动态设置",
+        "删除 Controller 注册机制与 Service 注册机制，统一改为 @Service 与直接实现"
+      ],
+      "migrations": [
+        {
+          "type": "sql-review",
+          "summary": "定时任务日志管理依赖 scheduled_log / scheduled_log_centralized 等表；scheduled_task.task_key 唯一限制需移除（同一入口可对应多个 task_key）。库表与初始化脚本以 _ini/pgsql/taybct.sql 为准，升级前由 DBA 核对。",
+          "reference": "_ini/pgsql/taybct.sql"
+        },
+        {
+          "type": "config",
+          "summary": "如启用定时任务日志管理，Nacos 增加 scheduled-log-centralized.enabled / module 等配置；任务调度扫描包使用 taybct.scheduled.packages-to-scan。",
+          "reference": "3.5.3 release notes"
+        },
+        {
+          "type": "code",
+          "summary": "如使用 @Scheduled 定时任务日志管理，用 @ManagedScheduled 包裹；RedisScheduledTaskJob 改造为 RedisScheduledJobTemplate.execute。",
+          "reference": "3.5.3 release notes"
+        }
+      ],
+      "middleware": [
+        {
+          "name": "nacos",
+          "action": "config-add",
+          "requires-restart": true
+        }
+      ],
+      "handover": [
+        "如启用定时任务日志管理：先由 DBA 执行 scheduled_log 等表结构与 task_key 唯一限制调整，再导入 Nacos 配置并重启服务。",
+        "未启用该功能时无中间件变更。"
+      ],
+      "manualConfirm": [
+        "确认是否启用 scheduled-log-centralized；启用前核对数据库表结构与唯一限制调整。",
+        "确认任务调度配置已改为 taybct.scheduled.packages-to-scan 或数据库配置方式。"
+      ]
+    },
+    {
+      "version": "3.5.2.1",
+      "kind": "hotfix",
+      "from": "3.5.2",
+      "releasedAt": "2026-04-10",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.2.1",
+        "cloudArchetype": null,
+        "singleArchetype": null
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.2.html",
+      "changes": [
+        "修复 cache 缓存前缀固定无法修改的问题",
+        "支持通过 JVM 参数 -Dtaybct.cache.prefix 或环境变量 taybct_cache_prefix 动态设置缓存前缀（影响 tools 框架内带前缀的功能）"
+      ],
+      "migrations": [
+        {
+          "type": "config",
+          "summary": "使用 Redis 集群并依赖统一缓存前缀时，补充 -Dtaybct.cache.prefix 或环境变量 taybct_cache_prefix；业务代码中自定义前缀需自行核对。",
+          "reference": "3.5.2 release notes"
+        }
+      ],
+      "middleware": [
+        {
+          "name": "redis",
+          "action": "config-optional",
+          "requires-restart": true
+        }
+      ],
+      "handover": [
+        "如设置自定义缓存前缀，重启时通过 JVM 参数或环境变量注入；无数据库变更。"
+      ],
+      "manualConfirm": []
+    },
+    {
+      "version": "3.5.2",
+      "kind": "release",
+      "from": "3.5.1",
+      "releasedAt": "2026-03-05",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.2",
+        "cloudArchetype": "3.5.2",
+        "singleArchetype": "3.5.2"
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.2.html",
+      "changes": [
+        "新增 RustFS 文件管理默认实现；MinIO 转向商业模式，可自行更换 commercial-minio",
+        "新增菜单路由消息通知数量统计，并提供 WebSocket 默认实现",
+        "修复 Gradle 配置错误",
+        "工具包 spring-taybct-tools 升级到 3.5.2"
+      ],
+      "migrations": [],
+      "middleware": [
+        {
+          "name": "minio",
+          "action": "note",
+          "note": "MinIO 社区版转向商业，可改用 RustFS 或 commercial-minio"
+        }
+      ],
+      "handover": [
+        "无数据库结构变更；如使用对象存储，确认 MinIO 授权模式或切换 RustFS / commercial-minio。"
+      ],
+      "manualConfirm": []
+    },
+    {
+      "version": "3.5.1.1",
+      "kind": "hotfix",
+      "from": "3.5.1",
+      "releasedAt": "2025-11-26",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.1.1",
+        "cloudArchetype": null,
+        "singleArchetype": null
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.1.html",
+      "changes": [
+        "3.5.1 发布后的工具包与 BOM 热修复版本（archetype 无独立版本）",
+        "具体修复项以 3.5.1 发布说明与工具包仓库提交为准"
+      ],
+      "migrations": [],
+      "middleware": [],
+      "handover": [
+        "仅依赖版本升级；无数据库与中间件变更。"
+      ],
+      "manualConfirm": []
+    },
+    {
+      "version": "3.5.1",
+      "kind": "release",
+      "from": "3.5.0",
+      "releasedAt": "2025-11-19",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.1",
+        "cloudArchetype": "3.5.1",
+        "singleArchetype": "3.5.1"
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.1.html",
+      "changes": [
+        "新增 Gradle 构建支持，与 Maven 双构建并存并同步版本属性",
+        "支持 JDK 21 虚拟线程（spring.threads.virtual.enabled）",
+        "传输加密由 SM4 改为 SM2",
+        "新增 WebSocketMessageApi，支持微服务模块向客户端推送实时消息",
+        "JUnit 升级到 5.x；Lombok @Builder 默认值需加 @Builder.Default",
+        "工具包 spring-taybct-tools 升级到 3.5.1.1"
+      ],
+      "migrations": [
+        {
+          "type": "build",
+          "summary": "老项目可选按文档迁移到 Gradle；Maven 构建继续可用，但需保持 pom.xml 与 gradle.properties 版本属性同步。",
+          "reference": "https://mangocrisp.github.io/reference/maven2Gradle.html"
+        },
+        {
+          "type": "code",
+          "summary": "测试代码迁移到 JUnit 5（org.junit.jupiter）；使用 @Builder 且有默认值的实体类补加 @Builder.Default。",
+          "reference": "3.5.1 release notes"
+        }
+      ],
+      "middleware": [],
+      "handover": [
+        "无数据库与中间件变更。"
+      ],
+      "manualConfirm": [
+        "确认测试依赖由 junit:junit 调整为 JUnit 5。"
+      ]
+    },
+    {
+      "version": "3.5.0",
+      "kind": "release",
+      "from": "3.2.x",
+      "releasedAt": "2025-10-24",
+      "breaking": true,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.6",
+        "springCloud": "2025.0.0",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.0",
+        "cloudArchetype": "3.5.0",
+        "singleArchetype": "3.5.0"
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.0.html",
+      "changes": [
+        "升级 JDK 21、Spring Boot 3.5.6、Spring Cloud 2025.0.0、Spring Cloud Alibaba 2025.0.0.0",
+        "依赖 groupId 由 io.github.mangocrisp 改为 io.github.taybct；3.2.x 停止功能更新",
+        "发布结构调整：不再打包业务框架包，只发布 BOM、工具包与 cloud/single archetype",
+        "Spring Cloud Gateway 配置迁移到 spring.cloud.gateway.server.webflux 下",
+        "Nacos 配置由 shared-configs 改为 spring.config.import 导入（Nacos Client 3.1.0）"
+      ],
+      "migrations": [
+        {
+          "type": "dependency",
+          "summary": "依赖 groupId 由 io.github.mangocrisp 改为 io.github.taybct，清理旧 groupId 依赖与导入。",
+          "reference": "3.5.0 release notes"
+        },
+        {
+          "type": "config",
+          "summary": "Spring Cloud Gateway 路由配置迁移到 spring.cloud.gateway.server.webflux.routes 前缀。",
+          "reference": "3.5.0 release notes"
+        },
+        {
+          "type": "config",
+          "summary": "Nacos 配置由 shared-configs 改为 spring.config.import（optional:nacos:...&refreshEnabled=true）。",
+          "reference": "3.5.0 release notes"
+        }
+      ],
+      "middleware": [
+        {
+          "name": "nacos",
+          "action": "client-upgrade",
+          "requires-restart": true,
+          "note": "Nacos Client 3.1.0 使用 spring.config.import"
+        }
+      ],
+      "handover": [
+        "确认 Nacos 服务端满足兼容矩阵范围，配置集可被新客户端以 spring.config.import 读取。",
+        "应用依赖切换到 io.github.taybct 坐标后重新发布。"
+      ],
+      "manualConfirm": [
+        "确认已完成网关路由配置与 Nacos 配置加载方式迁移。",
+        "确认运行环境已升级到 JDK 21。"
+      ]
+    }
+  ]
+}

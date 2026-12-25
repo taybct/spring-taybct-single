@@ -1,0 +1,47 @@
+# Spring TayBct Single（本项目）
+
+> 基于 Spring TayBct 的多模块单体工程（单进程，启动入口 `run` 模块），Spring Boot 3.5.x / JDK 21。
+> 面向 AI 编码助手与开发者的精简索引；完整约束以 `AGENTS.md` 为准，写代码前必须先读它。
+
+## 核心规则（摘要）
+
+- 只改 **L3 业务代码**：`*-modules/**`、`*-admin/**` 及 `run/**` 下项目自有包；L1 框架（`io.github.taybct:*` jar）只读，L2 脚手架默认不改。
+- **禁止**在框架实现包 `io.github.taybct.tool.*` / `io.github.mangocrisp.*` 下新建类，以及创建与框架 jar 内类同 FQCN 的覆盖类；`io.github.taybct.module.*`、`io.github.taybct.admin.*` 等脚手架业务包和自有根包可正常新增业务类。
+- **禁止**新增或升级三方依赖版本：依赖版本由 `spring-taybct-tools-dependencies` BOM 统一管理；框架版本看根 `pom.xml` 的 `spring-taybct-tools.version` 与 `gradle.properties` 的 `taybct-project.spring-taybct-tools.version`。
+- **禁止**任何部署 / 生产操作：不连生产库、不改生产配置、不执行生产 DDL/DML、不推送生产镜像。仅本地构建与本地运行。
+- **禁止**提交密钥与口令；Docker 仓库凭据只从环境变量读取。
+- **证书/密钥**：脚手架附带 `jwt.jks` / `rsa.jks` / `sm2.jks` / `sm3.key` / `sm4.key` 为公开默认值，禁止用于共享环境/生产；首次 `python taybct.py init` 自动调用 `GenKeys#rotate` 轮换为项目专属密钥，并重置 `sys_user` 全部密码为 `123456`（SM3 摘要 + SM4 加密，`--default-password` 可改）、重新加密配置中的 `ENC(...)`；已轮换项目再次 init 不重置密码；`--keep-keys` 仅本机调试（verify 给出 WARN）；查看/重轮换用 `python taybct.py keys status` / `keys rotate`。
+- **机器可读规约**在 `spec/`：`framework-spec.json`（分层/基类/禁令/扩展点）、`compatibility-matrix.yaml`（基线与中间件版本要求）、`changelog.json`（版本变更、迁移与交接项）；升级前先读目标版本条目。
+- 本地开发用 `python taybct.py init`（Docker 起中间件 + 初始化 PostgreSQL 数据库）、`python taybct.py run`（构建并后台启动，`--stop` 停止）、`python taybct.py verify`（提交前校验）、`python taybct.py keys status|rotate`（证书/密钥查看与轮换）、`python taybct.py images save|load`（离线镜像包）；仅限本地开发态。
+- 镜像拉取：`init` 本地已有镜像直接复用，缺失时按 `--registry` / 环境变量 `TAYBCT_IMAGE_REGISTRY` → Docker 已配置镜像加速 → `registry-1.docker.io` 直连回退；内网离线用 `images save` 导出 `.taybct/images/*.tar`，目标机 `images load` 后 `init --no-pull`；不要把镜像 tar 提交进仓库。
+- **端口冲突**：默认宿主机端口被其他服务占用时，`init` 自动改用空闲端口启动容器，映射写入 `.taybct/ports.json` 并自动同步 single 数据源 ENC 端口、Logstash JDBC 地址与 `run` 启动参数，不再复用未知本机服务；compose 宿主机端口可用 `TAYBCT_*_PORT` 环境变量覆盖。
+- 提交前运行 `python taybct.py verify`（含 `check-class-override.py` 与 `check-version-sync.py`），均须通过。
+
+## 关键文件
+
+- [AGENTS.md](AGENTS.md): AI 必读的完整开发规约（分层边界、允许/禁止清单、开发流程、升级规则）
+- [README.md](README.md): 项目介绍、启动模块、JVM 参数与访问地址
+- [pom.xml](pom.xml) / [build.gradle](build.gradle) / [gradle.properties](gradle.properties): Maven 与 Gradle 双构建及版本属性
+- [run/](run/): 启动入口模块与运行配置（`run/src/main/resources` 下 `bootstrap.yml`、`application-*.yml`）
+- [check-class-override.py](check-class-override.py): 禁止同包同名覆盖的自动检查（只拦框架实现包与框架补丁类 FQCN）
+- [taybct.py](taybct.py): 本地开发 CLI 最小集（init / run / verify / keys / images）
+- [docker-compose.yml](docker-compose.yml): 本地开发中间件（PostgreSQL / Redis，`--with mq,es,logstash/elk,rustfs` 按需选装）
+- [_ini/logstash/](_ini/logstash/README.md): Logstash `api_log` → `taybct_api_log` 同步管道、索引模板与说明（对应 `admin-log` 的 ES 预案）
+- [check-version-sync.py](check-version-sync.py): Maven / Gradle 版本属性一致性检查
+- [_ini/keys/](_ini/keys/bundled-fingerprints.json): 脚手架随附的公开默认证书/密钥指纹清单（init 命中即自动轮换；不要提交真实生产密钥）
+- [spec/framework-spec.json](spec/framework-spec.json): 机器可读框架规约（分层、基类、禁令、扩展点、检查与升级步骤）
+- [spec/compatibility-matrix.yaml](spec/compatibility-matrix.yaml): 兼容矩阵（JDK / Spring Boot / Spring Cloud 基线与中间件 local-dev / production 版本范围）
+- [spec/changelog.json](spec/changelog.json): 版本变更日志（breaking、migrations、middleware、handover、manualConfirm）
+- [docs/](docs/): 项目文档与修改说明
+
+## 构建与本地运行
+
+- Maven：`mvn -B clean package`
+- Gradle：`./gradlew build`（Windows：`gradlew.bat build`）
+- 本地依赖：PostgreSQL、Redis；RabbitMQ / Elasticsearch / Logstash（`api_log` 同步）/ RustFS（替代 MinIO）/ Sentinel 按配置启用，不依赖 Nacos 注册中心。
+- 启动入口：`run` 模块，默认端口 `9102`；各 profile 与启动参数见 `README.md`。
+
+## 文档
+
+- [Spring TayBct 文档站](https://mangocrisp.github.io/code/taybct/): 快速开始、版本说明、兼容基线与组件用法
+- [框架仓库 spring-taybct-tools](https://github.com/taybct/spring-taybct-tools): 框架实现与 BOM（只读消费，缺陷走 Issue/PR）

@@ -18,20 +18,20 @@ dependencies {
     api project(':spring-taybct-api:spring-taybct-api-system')
 
     // Redis（核心依赖）
-    api "org.springframework.boot:spring-boot-starter-data-redis:${findProperty('taybct-project.spring-boot.version')}"
+    api "org.springframework.boot:spring-boot-starter-data-redis"
 
     // mybatis-plus 依赖配置（核心依赖）
-    api "com.baomidou:mybatis-plus-spring-boot3-starter:${findProperty('taybct-project.mybatis-plus.version')}"
+    api "com.baomidou:mybatis-plus-spring-boot3-starter"
 
     // 数据库驱动
-    compileOnly "org.postgresql:postgresql:${findProperty('taybct-project.postgresql.version')}"
-    compileOnly "com.mysql:mysql-connector-j:${findProperty('taybct-project.mysql-connector-j.version')}"
-    compileOnly "com.oracle.database.jdbc:ojdbc11:${findProperty('taybct-project.ojdbc.version')}"
-    compileOnly "com.oracle.database.nls:orai18n:${findProperty('taybct-project.orai18n.version')}"
+    compileOnly "org.postgresql:postgresql"
+    compileOnly "com.mysql:mysql-connector-j"
+    compileOnly "com.oracle.database.jdbc:ojdbc11"
+    compileOnly "com.oracle.database.nls:orai18n"
 
     // 连接池与多数据源
-    compileOnly "com.alibaba:druid-spring-boot-3-starter:${findProperty('taybct-project.druid.version')}"
-    compileOnly "com.baomidou:dynamic-datasource-spring-boot3-starter:${findProperty('taybct-project.dynamic-datasource.version')}"
+    compileOnly "com.alibaba:druid-spring-boot-3-starter"
+    compileOnly "com.baomidou:dynamic-datasource-spring-boot3-starter"
 
     // 安全模块（内部模块，核心依赖）
     api ('io.github.taybct:spring-taybct-tool-security')
@@ -40,33 +40,33 @@ dependencies {
     api ('io.github.taybct:spring-taybct-tool-scheduling')
 
     // 如果要使用 dubbo 就引入这个依赖
-    compileOnly "org.apache.dubbo:dubbo-spring-boot-starter:${findProperty('taybct-project.dubbo.version')}"
+    compileOnly "org.apache.dubbo:dubbo-spring-boot-starter"
 
     // mvc websocket（optional=true + scope=provided，对应 compileOnly，排除 tomcat 依赖）
-    compileOnly("org.springframework.boot:spring-boot-starter-websocket:${findProperty('taybct-project.spring-boot.version')}") {
+    compileOnly("org.springframework.boot:spring-boot-starter-websocket") {
         // 原注释：使用 undertow 替代 tomcat
         exclude group: 'org.springframework.boot', module: 'spring-boot-starter-tomcat'
     }
 
     // Excel 操作相关
     // easyexcel poi 操作导入导出 excel
-    compileOnly "com.alibaba:easyexcel:${findProperty('taybct-project.easyexcel.version')}"
+    compileOnly "com.alibaba:easyexcel"
     // easypoi的支持
-    compileOnly "cn.afterturn:easypoi-base:${findProperty('taybct-project.easypoi.version')}"
-    compileOnly "cn.afterturn:easypoi-web:${findProperty('taybct-project.easypoi.version')}"
-    compileOnly "cn.afterturn:easypoi-annotation:${findProperty('taybct-project.easypoi.version')}"
+    compileOnly "cn.afterturn:easypoi-base"
+    compileOnly "cn.afterturn:easypoi-web"
+    compileOnly "cn.afterturn:easypoi-annotation"
 
     // API 文档相关
     // knife4j 集成 springdoc-openapi（修复兼容 springdoc-openapi 2.7.x 以上版本）
-    compileOnly "io.github.mangocrisp:knife4j-openapi3-jakarta-spring-boot-starter:${findProperty('taybct-project.knife4j-fix.version')}"
+    compileOnly "io.github.mangocrisp:knife4j-openapi3-jakarta-spring-boot-starter"
     // springdoc-openapi 核心依赖（包含 OpenAPI 3 规范生成和 Swagger UI）
-    compileOnly "org.springdoc:springdoc-openapi-starter-webmvc-ui:${findProperty('taybct-project.springdoc-openapi.version')}"
+    compileOnly "org.springdoc:springdoc-openapi-starter-webmvc-ui"
 
     // 监控相关
     // SpringBoot Actuator 端点通过 JMX 和HTTP 公开暴露给外界访问
-    compileOnly "org.springframework.boot:spring-boot-starter-actuator:${findProperty('taybct-project.spring-boot.version')}"
+    compileOnly "org.springframework.boot:spring-boot-starter-actuator"
     // SpringBoot Admin Client 客户端
-    compileOnly "de.codecentric:spring-boot-admin-starter-client:${findProperty('taybct-project.spring-boot-admin.version')}"
+    compileOnly "de.codecentric:spring-boot-admin-starter-client"
 
     // 任务调度日志管理
     compileOnly ('io.github.taybct:spring-taybct-tool-scheduled-log-centralized')

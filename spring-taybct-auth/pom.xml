@@ -85,7 +85,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
-            <version>${spring-boot.version}</version>
         </dependency>
 
         <!-- 常量工具 -->
@@ -99,29 +98,24 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
-            <version>${spring-boot.version}</version>
         </dependency>
         <!-- OAuth2 认证服务器-->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-oauth2-authorization-server</artifactId>
-            <version>${spring-security-oauth2-authorization-server.version}</version>
         </dependency>
 
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-oauth2-resource-server</artifactId>
-            <version>${spring-security-core.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-oauth2-client</artifactId>
-            <version>${spring-security-core.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-oauth2-jose</artifactId>
-            <version>${spring-security-core.version}</version>
         </dependency>
 
         <!--安全工具-->
@@ -134,14 +128,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
-            <version>${spring-boot.version}</version>
         </dependency>
 
         <!--jdbc 驱动-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
-            <version>${spring-boot.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -150,7 +142,6 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <version>${postgresql.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -159,7 +150,6 @@
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>${mysql-connector-j.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -168,7 +158,6 @@
         <dependency>
             <groupId>com.oracle.database.jdbc</groupId>
             <artifactId>ojdbc11</artifactId>
-            <version>${ojdbc.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -177,7 +166,6 @@
         <dependency>
             <groupId>com.oracle.database.nls</groupId>
             <artifactId>orai18n</artifactId>
-            <version>${orai18n.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -186,7 +174,6 @@
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>druid-spring-boot-3-starter</artifactId>
-            <version>${druid.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -195,7 +182,6 @@
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>dynamic-datasource-spring-boot3-starter</artifactId>
-            <version>${dynamic-datasource.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -204,7 +190,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-amqp</artifactId>
-            <version>${spring-boot.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -227,7 +212,6 @@
         <dependency>
             <groupId>io.github.mangocrisp</groupId>
             <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
-            <version>${knife4j-fix.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -236,7 +220,6 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>${springdoc-openapi.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -245,7 +228,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
-            <version>${spring-boot.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>
@@ -254,7 +236,6 @@
         <dependency>
             <groupId>de.codecentric</groupId>
             <artifactId>spring-boot-admin-starter-client</artifactId>
-            <version>${spring-boot-admin.version}</version>
             <optional>true</optional>
             <scope>provided</scope>
         </dependency>

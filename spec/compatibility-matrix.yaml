@@ -1,0 +1,160 @@
+# Spring TayBct 兼容矩阵（机器可读）
+# 随 archetype 进入生成项目的 spec/ 目录，随框架版本发布更新。
+# BOM 管理客户端 SDK；local-dev 段用于本地中间件（后续 compose 镜像 tag 从此生成）；
+# production 段是运维必须满足的服务端版本范围，升级动作归运维。
+schema: taybct-compatibility-matrix/1
+framework:
+  name: spring-taybct
+  scaffold: single
+  line: 3.5.x
+  version: "3.5.6"
+baseline:
+  jdk: "21"
+  spring-boot: "3.5.16"
+  spring-framework: "6.2.19"
+  spring-security: "6.5.11"
+  spring-cloud: "2025.0.3"
+  spring-cloud-alibaba: "2025.0.0.0"
+  jackson: "2.21.4"
+  bouncycastle: "1.87"
+upstream-eol:
+  spring-boot-3.5:
+    oss: "2026-06-30"
+    commercial: "2032-06-30"
+    oss-ended: true
+  spring-boot-4.0:
+    oss: "2026-12-31"
+    policy: "not-target; 3.5.x stays LTS on this line"
+  spring-boot-4.1:
+    oss: "2027-07-31"
+    policy: "evaluate for the next line"
+  note: "Dates follow the upstream support policy; framework line 3.5.x stays on Spring Boot 3.5.16."
+distribution:
+  bom: "io.github.taybct:spring-taybct-tools-dependencies:3.5.6"
+  archetype: "io.github.taybct:spring-taybct-single-archetype:3.5.6"
+config-source:
+  mode: "local-files"
+  path: "run/src/main/resources"
+  nacos-required: false
+  note: "single is a modular monolith and does not require Nacos; configuration comes from run/src/main/resources."
+middleware:
+  postgresql:
+    applies-to: [cloud, single]
+    required: true
+    server: ">=15"
+    driver: "org.postgresql:postgresql:42.7.8"
+    local-dev:
+      image: "postgres:15"
+      ports: ["5432:5432"]
+      database: "taybct"
+      init-script: "_ini/pgsql/taybct.sql"
+    production:
+      required: ">=15"
+      owner: ops
+  sqlite:
+    applies-to: [cloud, single]
+    required: false
+    role: "local alternative"
+    driver: "org.xerial:sqlite-jdbc (managed by BOM)"
+    local-dev:
+      file: "_ini/sqlite/taybct.db"
+  redis:
+    applies-to: [cloud, single]
+    required: true
+    server: ">=6.2,<8"
+    client-sdk: "spring-data-redis via Spring Boot BOM (Lettuce 6.6.0)"
+    local-dev:
+      image: "redis:7.2"
+      ports: ["6379:6379"]
+      database: 5
+      note: "Development config has no password; production must enable authentication."
+    production:
+      required: ">=6.2,<8"
+      auth: required
+      owner: ops
+  rabbitmq:
+    applies-to: [cloud, single]
+    required: false
+    enabled-when: "MQ / asynchronous log messages are enabled"
+    server: ">=3.13"
+    client-sdk: "com.rabbitmq:amqp-client:5.25.0"
+    local-dev:
+      image: "rabbitmq:3.13-management"
+      ports: ["5672:5672", "15672:15672"]
+      vhost: "taybct"
+    production:
+      required: ">=3.13"
+      owner: ops
+  elasticsearch:
+    applies-to: [cloud, single]
+    required: false
+    enabled-when: "log or search features use Elasticsearch (spring-taybct-admin-log es package / taybct_api_log index)"
+    server: ">=8.10,<9.0"
+    client-sdk: "co.elastic.clients:elasticsearch-java:8.18.8"
+    local-dev:
+      image: "docker.elastic.co/elasticsearch/elasticsearch:8.18.8"
+      ports: ["9200:9200"]
+      mode: single-node
+      security: disabled
+      note: "Single node with xpack.security disabled for local dev; taybct-es.yml / application-es.yml points to http://127.0.0.1:9200. Index template for ESApiLog is _ini/logstash/taybct_api_log.json (applied by taybct.py init --with es|elk)."
+    production:
+      required: ">=8.10,<9.0"
+      mapping-change: "Reindex requires a maintenance window."
+      owner: ops
+  logstash:
+    applies-to: [cloud, single]
+    required: false
+    enabled-when: "api_log table synchronization to Elasticsearch taybct_api_log index"
+    server: "8.18.8"
+    local-dev:
+      image: "docker.elastic.co/logstash/logstash:8.18.8"
+      ports: ["9600:9600"]
+      pipeline: "_ini/logstash/pipeline/api-log-pg.conf | api-log-sqlite.conf"
+      input: "api_log table (JDBC, incremental by id)"
+      output-index: "taybct_api_log"
+      driver-cache: ".taybct/jdbc"
+      note: "JDBC drivers (postgresql-42.7.8.jar, sqlite-jdbc-3.49.1.0.jar) are downloaded to .taybct/jdbc by taybct.py init --with logstash; cloud defaults to SQLite (api-log-sqlite.conf), single defaults to PostgreSQL (api-log-pg.conf)."
+    production:
+      required: "8.18.8"
+      owner: ops
+  rustfs:
+    applies-to: [cloud, single]
+    required: false
+    enabled-when: "taybct.file.type=rustfs"
+    server: ">=1.1,<2.0"
+    client-sdk: "software.amazon.awssdk:s3:2.25.27 (S3 compatible, path-style)"
+    local-dev:
+      image: "rustfs/rustfs:1.1.0"
+      ports: ["19000:9000", "19001:9001"]
+      access-key: "taybct"
+      secret-key: "dGF5YmN0Cg=="
+      bucket: "taybct"
+      console: "http://127.0.0.1:19001"
+      note: "S3-compatible object storage replacing community MinIO; bucket is created on first upload by FileServiceRustFSImpl."
+    production:
+      required: ">=1.1,<2.0"
+      owner: ops
+  minio:
+    applies-to: [cloud, single]
+    required: false
+    enabled-when: "taybct.file.type=minio"
+    client-sdk: "io.minio:minio:8.6.0"
+    production:
+      note: "Legacy option: community MinIO is archived/commercial; local-dev uses rustfs instead."
+      owner: ops
+  mysql:
+    applies-to: [cloud, single]
+    required: false
+    enabled-when: "datasource mysql-db is enabled"
+    server: ">=8.0"
+    driver: "com.mysql:mysql-connector-j:9.4.0"
+    production:
+      owner: ops
+  oracle:
+    applies-to: [cloud, single]
+    required: false
+    enabled-when: "datasource oracle-db is enabled"
+    server: ">=19c"
+    driver: "com.oracle.database.jdbc:ojdbc11:23.9.0.25.07"
+    production:
+      owner: ops

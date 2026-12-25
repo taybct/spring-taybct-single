@@ -5,11 +5,11 @@ dependencies {
     api ('io.github.taybct:spring-taybct-tool-core')
 
     // rabbit-mq
-    compileOnly "org.springframework.boot:spring-boot-starter-amqp:${findProperty('taybct-project.spring-boot.version')}"
+    compileOnly "org.springframework.boot:spring-boot-starter-amqp"
 
     // Redis
-    compileOnly "org.springframework.boot:spring-boot-starter-data-redis:${findProperty('taybct-project.spring-boot.version')}"
+    compileOnly "org.springframework.boot:spring-boot-starter-data-redis"
 
     // mvc 依赖
-    compileOnly "org.springframework:spring-webmvc:${findProperty('taybct-project.spring.version')}"
+    compileOnly "org.springframework:spring-webmvc"
 }

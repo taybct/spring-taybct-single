@@ -15,41 +15,41 @@ dependencies {
     api project(':spring-taybct-api:spring-taybct-api-system')
 
     // Redis（核心依赖）
-    api "org.springframework.boot:spring-boot-starter-data-redis:${findProperty('taybct-project.spring-boot.version')}"
+    api "org.springframework.boot:spring-boot-starter-data-redis"
 
     // 常量工具（内部模块，核心依赖）
     api project(':spring-taybct-common')
 
     // 必须引入：Spring Security（核心依赖）
-    api "org.springframework.boot:spring-boot-starter-security:${findProperty('taybct-project.spring-boot.version')}"
+    api "org.springframework.boot:spring-boot-starter-security"
 
     // OAuth2 认证服务器（核心依赖）
-    api "org.springframework.security:spring-security-oauth2-authorization-server:${findProperty('taybct-project.spring-security-oauth2-authorization-server.version')}"
+    api "org.springframework.security:spring-security-oauth2-authorization-server"
 
     // OAuth2 资源服务器、客户端、JOSE（核心依赖，统一使用 spring-security-core 版本）
-    api "org.springframework.security:spring-security-oauth2-resource-server:${findProperty('taybct-project.spring-security-core.version')}"
-    api "org.springframework.security:spring-security-oauth2-client:${findProperty('taybct-project.spring-security-core.version')}"
-    api "org.springframework.security:spring-security-oauth2-jose:${findProperty('taybct-project.spring-security-core.version')}"
+    api "org.springframework.security:spring-security-oauth2-resource-server"
+    api "org.springframework.security:spring-security-oauth2-client"
+    api "org.springframework.security:spring-security-oauth2-jose"
 
     // 安全工具（内部模块，核心依赖）
     api ('io.github.taybct:spring-taybct-tool-security')
 
     // thymeleaf 模板引擎（核心依赖）
-    api "org.springframework.boot:spring-boot-starter-thymeleaf:${findProperty('taybct-project.spring-boot.version')}"
+    api "org.springframework.boot:spring-boot-starter-thymeleaf"
 
     // 数据库相关
-    compileOnly "org.springframework.boot:spring-boot-starter-jdbc:${findProperty('taybct-project.spring-boot.version')}"
-    compileOnly "org.postgresql:postgresql:${findProperty('taybct-project.postgresql.version')}"
-    compileOnly "com.mysql:mysql-connector-j:${findProperty('taybct-project.mysql-connector-j.version')}"
-    compileOnly "com.oracle.database.jdbc:ojdbc11:${findProperty('taybct-project.ojdbc.version')}"
-    compileOnly "com.oracle.database.nls:orai18n:${findProperty('taybct-project.orai18n.version')}"
+    compileOnly "org.springframework.boot:spring-boot-starter-jdbc"
+    compileOnly "org.postgresql:postgresql"
+    compileOnly "com.mysql:mysql-connector-j"
+    compileOnly "com.oracle.database.jdbc:ojdbc11"
+    compileOnly "com.oracle.database.nls:orai18n"
 
     // 连接池与多数据源
-    compileOnly "com.alibaba:druid-spring-boot-3-starter:${findProperty('taybct-project.druid.version')}"
-    compileOnly "com.baomidou:dynamic-datasource-spring-boot3-starter:${findProperty('taybct-project.dynamic-datasource.version')}"
+    compileOnly "com.alibaba:druid-spring-boot-3-starter"
+    compileOnly "com.baomidou:dynamic-datasource-spring-boot3-starter"
 
     // rabbit-mq
-    compileOnly "org.springframework.boot:spring-boot-starter-amqp:${findProperty('taybct-project.spring-boot.version')}"
+    compileOnly "org.springframework.boot:spring-boot-starter-amqp"
 
     // 任务调度
     api ('io.github.taybct:spring-taybct-tool-scheduling')
@@ -58,10 +58,10 @@ dependencies {
     compileOnly ('io.github.taybct:spring-taybct-tool-pki')
 
     // API 文档相关
-    compileOnly "io.github.mangocrisp:knife4j-openapi3-jakarta-spring-boot-starter:${findProperty('taybct-project.knife4j-fix.version')}"
-    compileOnly "org.springdoc:springdoc-openapi-starter-webmvc-ui:${findProperty('taybct-project.springdoc-openapi.version')}"
+    compileOnly "io.github.mangocrisp:knife4j-openapi3-jakarta-spring-boot-starter"
+    compileOnly "org.springdoc:springdoc-openapi-starter-webmvc-ui"
 
     // 监控相关
-    compileOnly "org.springframework.boot:spring-boot-starter-actuator:${findProperty('taybct-project.spring-boot.version')}"
-    compileOnly "de.codecentric:spring-boot-admin-starter-client:${findProperty('taybct-project.spring-boot-admin.version')}"
+    compileOnly "org.springframework.boot:spring-boot-starter-actuator"
+    compileOnly "de.codecentric:spring-boot-admin-starter-client"
 }

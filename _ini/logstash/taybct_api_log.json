@@ -1,0 +1,36 @@
+{
+  "index_patterns": ["taybct_api_log"],
+  "priority": 200,
+  "template": {
+    "settings": {
+      "refresh_interval": "10s",
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "@version": { "type": "keyword", "index": false },
+        "client": { "type": "keyword" },
+        "code": { "type": "keyword" },
+        "create_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss.SSS||strict_date_optional_time||epoch_millis" },
+        "create_user": { "type": "long" },
+        "description": { "type": "text" },
+        "id": { "type": "long" },
+        "ip": { "type": "keyword" },
+        "method": { "type": "keyword" },
+        "method_type": { "type": "keyword" },
+        "module": { "type": "keyword" },
+        "params": { "type": "text" },
+        "result": { "type": "text" },
+        "tenant_id": { "type": "keyword" },
+        "title": { "type": "keyword" },
+        "type": { "type": "keyword" },
+        "update_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss.SSS||strict_date_optional_time||epoch_millis" },
+        "update_user": { "type": "long" },
+        "url": { "type": "keyword" },
+        "username": { "type": "keyword" }
+      }
+    }
+  }
+}

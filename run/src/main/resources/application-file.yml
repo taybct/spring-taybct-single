@@ -20,7 +20,7 @@ taybct:
       upload-file-name-length: 100
       # 允许上传的文件类型，不配置表示允许所有
       upload-allowed-extensions: png,jpg,jpeg,gif,pdf,ppt,doc,docx,xls,xlsx,doc,pptx,xlsm,mp3,voc,mp4,avi,wav,zip
-      # 指定默认文件服务器类型 local：本地 oss：阿里云对象存储 fdfs：FastDFS 文件存储 minio：MinIO 对象存储
+      # 指定默认文件服务器类型 local：本地 oss：阿里云对象存储 fdfs：FastDFS 文件存储 minio：MinIO 对象存储 rustfs：RustFS 对象存储
     oss:
       endpoint: oss-cn-shenzhen.aliyuncs.com
       accessKeyId: accessKeyId

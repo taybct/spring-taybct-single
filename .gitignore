@@ -45,3 +45,10 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# taybct cli runtime state
+.taybct/
+
+# python
+__pycache__/
+*.pyc
