@@ -7,7 +7,7 @@ framework:
   name: spring-taybct
   scaffold: single
   line: 3.5.x
-  version: "3.5.6"
+  version: "3.5.7"
 baseline:
   jdk: "21"
   spring-boot: "3.5.16"
@@ -30,8 +30,8 @@ upstream-eol:
     policy: "evaluate for the next line"
   note: "Dates follow the upstream support policy; framework line 3.5.x stays on Spring Boot 3.5.16."
 distribution:
-  bom: "io.github.taybct:spring-taybct-tools-dependencies:3.5.6"
-  archetype: "io.github.taybct:spring-taybct-single-archetype:3.5.6"
+  bom: "io.github.taybct:spring-taybct-tools-dependencies:3.5.7"
+  archetype: "io.github.taybct:spring-taybct-single-archetype:3.5.7"
 config-source:
   mode: "local-files"
   path: "run/src/main/resources"

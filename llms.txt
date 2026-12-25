@@ -12,7 +12,7 @@
 - **禁止**提交密钥与口令；Docker 仓库凭据只从环境变量读取。
 - **证书/密钥**：脚手架附带 `jwt.jks` / `rsa.jks` / `sm2.jks` / `sm3.key` / `sm4.key` 为公开默认值，禁止用于共享环境/生产；首次 `python taybct.py init` 自动调用 `GenKeys#rotate` 轮换为项目专属密钥，并重置 `sys_user` 全部密码为 `123456`（SM3 摘要 + SM4 加密，`--default-password` 可改）、重新加密配置中的 `ENC(...)`；已轮换项目再次 init 不重置密码；`--keep-keys` 仅本机调试（verify 给出 WARN）；查看/重轮换用 `python taybct.py keys status` / `keys rotate`。
 - **机器可读规约**在 `spec/`：`framework-spec.json`（分层/基类/禁令/扩展点）、`compatibility-matrix.yaml`（基线与中间件版本要求）、`changelog.json`（版本变更、迁移与交接项）；升级前先读目标版本条目。
-- 本地开发用 `python taybct.py init`（Docker 起中间件 + 初始化 PostgreSQL 数据库）、`python taybct.py run`（构建并后台启动，`--stop` 停止）、`python taybct.py verify`（提交前校验）、`python taybct.py keys status|rotate`（证书/密钥查看与轮换）、`python taybct.py images save|load`（离线镜像包）；仅限本地开发态。
+- 本地开发用 `python taybct.py init`（Docker 起中间件 + 初始化 PostgreSQL 数据库）、`python taybct.py run`（构建并后台启动，`--stop` 停止）、`python taybct.py verify`（提交前校验）、`python taybct.py doctor [--deep]`（只读体检并给修复建议）、`python taybct.py upgrade --to <x.y.z> [--dry-run]`（升级框架版本并输出迁移项）、`python taybct.py handover [--zip]`（生成交付说明 HANDOVER.md）、`python taybct.py keys status|rotate`（证书/密钥查看与轮换）、`python taybct.py images save|load`（离线镜像包）；仅限本地开发态。
 - 镜像拉取：`init` 本地已有镜像直接复用，缺失时按 `--registry` / 环境变量 `TAYBCT_IMAGE_REGISTRY` → Docker 已配置镜像加速 → `registry-1.docker.io` 直连回退；内网离线用 `images save` 导出 `.taybct/images/*.tar`，目标机 `images load` 后 `init --no-pull`；不要把镜像 tar 提交进仓库。
 - **端口冲突**：默认宿主机端口被其他服务占用时，`init` 自动改用空闲端口启动容器，映射写入 `.taybct/ports.json` 并自动同步 single 数据源 ENC 端口、Logstash JDBC 地址与 `run` 启动参数，不再复用未知本机服务；compose 宿主机端口可用 `TAYBCT_*_PORT` 环境变量覆盖。
 - 提交前运行 `python taybct.py verify`（含 `check-class-override.py` 与 `check-version-sync.py`），均须通过。
@@ -24,7 +24,7 @@
 - [pom.xml](pom.xml) / [build.gradle](build.gradle) / [gradle.properties](gradle.properties): Maven 与 Gradle 双构建及版本属性
 - [run/](run/): 启动入口模块与运行配置（`run/src/main/resources` 下 `bootstrap.yml`、`application-*.yml`）
 - [check-class-override.py](check-class-override.py): 禁止同包同名覆盖的自动检查（只拦框架实现包与框架补丁类 FQCN）
-- [taybct.py](taybct.py): 本地开发 CLI 最小集（init / run / verify / keys / images）
+- [taybct.py](taybct.py): 本地开发 CLI（init / run / verify / doctor / upgrade / handover / keys / images）
 - [docker-compose.yml](docker-compose.yml): 本地开发中间件（PostgreSQL / Redis，`--with mq,es,logstash/elk,rustfs` 按需选装）
 - [_ini/logstash/](_ini/logstash/README.md): Logstash `api_log` → `taybct_api_log` 同步管道、索引模板与说明（对应 `admin-log` 的 ES 预案）
 - [check-version-sync.py](check-version-sync.py): Maven / Gradle 版本属性一致性检查

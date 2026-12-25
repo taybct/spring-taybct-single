@@ -5,7 +5,7 @@
     "scaffold": "single",
     "architecture": "modular-monolith",
     "line": "3.5.x",
-    "version": "3.5.6",
+    "version": "3.5.7",
     "groupId": "io.github.taybct",
     "lts": true,
     "baseline": {
@@ -20,8 +20,8 @@
     }
   },
   "distribution": {
-    "bom": "io.github.taybct:spring-taybct-tools-dependencies:3.5.6",
-    "archetype": "io.github.taybct:spring-taybct-single-archetype:3.5.6",
+    "bom": "io.github.taybct:spring-taybct-tools-dependencies:3.5.7",
+    "archetype": "io.github.taybct:spring-taybct-single-archetype:3.5.7",
     "docs": "https://mangocrisp.github.io/code/taybct/",
     "versionsManifest": "https://mangocrisp.github.io/code/taybct/versions.json",
     "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/"
@@ -378,7 +378,23 @@
       "python taybct.py verify",
       "python check-class-override.py",
       "python check-version-sync.py"
-    ]
+    ],
+    "doctor": {
+      "command": "python taybct.py doctor",
+      "deep": "python taybct.py doctor --deep",
+      "strict": "python taybct.py doctor --strict",
+      "json": "python taybct.py doctor --json",
+      "mode": "read-only",
+      "outputSchema": "taybct-doctor/1",
+      "note": "Read-only diagnostics with PASS/WARN/FAIL/SKIP checks and a suggestion for each issue: spec files, Maven/Gradle version sync, class-override check, compose vs compatibility matrix, certificate/key rotation state, .taybct state files and stale run processes, Docker/Compose availability, JDK baseline, build toolchain, middleware container status, and host port conflicts (middleware ports are auto-remapped by init; app entry ports must be freed). --deep additionally probes running Nacos/PostgreSQL/Redis connectivity. --json prints schema taybct-doctor/1; exit code 1 on FAIL, or on WARN when --strict is set."
+    },
+    "handover": {
+      "command": "python taybct.py handover",
+      "zip": "python taybct.py handover --zip",
+      "json": "python taybct.py handover --json",
+      "outputSchema": "taybct-handover/1",
+      "note": "Generate a delivery/handover report from the current project state with no secret plaintext: versions/baseline/git info, local middleware images and ports, modules and entry ports, common commands, certificate/key rotation state, static gate check results, current-version changelog handover/manualConfirm notes, limitations and docs links. Default output HANDOVER.md in the project root (--output to change; existing files require --force). --zip also packs the report and handover.json into .taybct/handover/ or --zip-output."
+    }
   },
   "upgrade": {
     "versionFiles": [
@@ -386,14 +402,20 @@
       "gradle.properties"
     ],
     "steps": [
-      "Read the target version entry in spec/changelog.json (breaking, migrations, manualConfirm).",
+      "Run python taybct.py upgrade --to <target> --dry-run to preview file changes, migrations, manualConfirm and handover notes.",
+      "Read the target version entry in spec/changelog.json (breaking, migrations, manualConfirm); if the local changelog lacks it, sync spec/changelog.json from the target release first.",
       "Check spec/compatibility-matrix.yaml for JDK, Spring Boot, Spring Cloud and middleware requirements.",
-      "Change spring-taybct-tools.version in pom.xml and taybct-project.spring-taybct-tools.version in gradle.properties.",
-      "Run python check-version-sync.py.",
+      "Apply with python taybct.py upgrade --to <target> (updates spring-taybct-tools.version in pom.xml and taybct-project.spring-taybct-tools.version in gradle.properties plus spec metadata; --force required for breaking entries or downgrade).",
+      "Run python check-version-sync.py and python taybct.py doctor.",
       "Build with Maven and Gradle, run locally and verify.",
       "Apply migrations and handover items from spec/changelog.json."
     ],
-    "breakingPolicy": "If the changelog entry has breaking=true, stop and review migrations and manualConfirm before upgrading."
+    "breakingPolicy": "If the changelog entry has breaking=true, stop and review migrations and manualConfirm before upgrading.",
+    "command": "python taybct.py upgrade --to <x.y.z>",
+    "dryRun": "python taybct.py upgrade --to <x.y.z> --dry-run",
+    "json": "python taybct.py upgrade --to <x.y.z> --json",
+    "outputSchema": "taybct-upgrade/1",
+    "scope": "Same version line only. Updates pom.xml spring-taybct-tools.version, gradle.properties taybct-project.spring-taybct-tools.version, spec/framework-spec.json (framework.version, distribution.bom/archetype, baseline keys present in the target changelog entry), spec/compatibility-matrix.yaml (framework.version, distribution, baseline) and spec/changelog.json (current, updatedAt). Prints migrations/manualConfirm/handover for every changelog entry in (from, to]. Backs up modified files to .taybct/backup/ unless --no-backup, requires --force for breaking entries or downgrade, and runs check-version-sync.py after applying. If the local changelog lacks the target entry it warns; sync spec/changelog.json from the target release first to get migration details."
   },
   "ai": {
     "mustRead": [

@@ -10,6 +10,9 @@
     python taybct.py keys rotate  重新生成项目专属 RSA/SM2/JWT 证书与 SM3/SM4 密钥，并重置 sys_user 密码
     python taybct.py images save  导出中间件镜像为离线 tar（默认 .taybct/images/）
     python taybct.py images load  导入离线镜像 tar
+    python taybct.py doctor      只读体检：环境 / 规约 / 中间件 / 端口 / 密钥，给出修复建议（--deep 深探连通性，--json 机器可读）
+    python taybct.py upgrade --to <x.y.z>  升级项目框架版本（同步 pom / gradle 版本与 spec 元数据并输出迁移项；--dry-run 只预览）
+    python taybct.py handover    生成项目交付说明 HANDOVER.md（--zip 打包 zip，--json 机器可读）
 
 可选中间件（init --with，逗号分隔）：
     mq（rabbitmq）、es（elasticsearch）、logstash/elk（elasticsearch + logstash，同步 api_log 表到
@@ -168,6 +171,25 @@ def project_version(root):
         m = re.search(r"<artifactId>[^<]+</artifactId>\s*<version>([^<$]+)</version>", text)
         if m:
             return m.group(1).strip()
+    return ""
+
+
+def framework_version(root, spec=None):
+    """读取项目的框架版本（spring-taybct-tools.version，生成项目中与业务版本无关）。"""
+    pom = root / "pom.xml"
+    if pom.is_file():
+        text = pom.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r"<spring-taybct-tools\.version>\s*([^<\s]+)\s*</spring-taybct-tools\.version>", text)
+        if m:
+            return m.group(1).strip()
+    gp = root / "gradle.properties"
+    if gp.is_file():
+        text = gp.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r"(?m)^taybct-project\.spring-taybct-tools\.version=(\S+)", text)
+        if m:
+            return m.group(1).strip()
+    if spec:
+        return (spec.get("framework") or {}).get("version", "")
     return ""
 
 
@@ -1880,9 +1902,13 @@ def prepare_single_launch(root, jar, java):
     try:
         with zipfile.ZipFile(main_jar) as z:
             manifest = z.read("META-INF/MANIFEST.MF").decode("utf-8", errors="replace")
-        m = re.search(r"^Start-Class:\s*(\S+)\s*$", manifest, re.M)
-        if m:
-            main_class = m.group(1)
+        # 解包后的主 jar 主类在 Main-Class，未解包的 Spring Boot 包在 Start-Class；先解折叠续行再取
+        unfolded = re.sub(r"\r?\n ", "", manifest)
+        for key in ("Start-Class", "Main-Class"):
+            m = re.search(r"^%s:\s*(\S+)\s*$" % re.escape(key), unfolded, re.M)
+            if m and not m.group(1).endswith(("JarLauncher", "PropertiesLauncher")):
+                main_class = m.group(1)
+                break
     except Exception:
         pass
     cp_sep = ";" if os.name == "nt" else ":"
@@ -2308,11 +2334,1143 @@ def cmd_verify(args):
 
 
 # ---------------------------------------------------------------------------
+# doctor / upgrade / handover
+# ---------------------------------------------------------------------------
+
+def now_iso():
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def make_check(cid, title, status, detail="", suggestion=""):
+    return {"id": cid, "title": title, "status": status, "detail": detail, "suggestion": suggestion}
+
+
+def _load_keys_state(root):
+    p = root / STATE_DIR / KEY_STATE_FILE
+    if not p.is_file():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _find_java_cmd():
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        candidate = Path(java_home) / "bin" / ("java.exe" if os.name == "nt" else "java")
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which("java")
+
+
+def _static_checks(root, scaffold, spec):
+    """项目静态门禁检查（verify 的公共部分，doctor 与 handover 复用）。"""
+    checks = []
+    errs = []
+    for rel in ("spec/framework-spec.json", "spec/changelog.json"):
+        p = root / rel
+        if not p.is_file():
+            errs.append("缺少 " + rel)
+            continue
+        try:
+            json.loads(p.read_text(encoding="utf-8"))
+        except Exception as e:
+            errs.append("%s 不是合法 JSON: %s" % (rel, e))
+    matrix_p = root / "spec" / "compatibility-matrix.yaml"
+    if not matrix_p.is_file() or "taybct-compatibility-matrix/1" not in matrix_p.read_text(encoding="utf-8", errors="ignore"):
+        errs.append("spec/compatibility-matrix.yaml 缺失或 schema 不正确")
+    for rel in ("AGENTS.md", "llms.txt"):
+        p = root / rel
+        if not p.is_file() or p.stat().st_size == 0:
+            errs.append("缺少或为空: " + rel)
+    checks.append(make_check(
+        "project", "项目规约文件", "FAIL" if errs else "PASS",
+        "；".join(errs) if errs else "spec 三件套 + AGENTS.md / llms.txt 完整",
+        "请从对应版本的 archetype 或发布包补齐缺失文件" if errs else ""))
+
+    ok, detail = run_gate_script(root, "check-version-sync.py")
+    checks.append(make_check(
+        "version-sync", "版本一致性", "PASS" if ok else "FAIL", detail,
+        "同步 pom.xml 与 gradle.properties 的版本属性，或执行 python taybct.py upgrade --to <目标版本>" if not ok else ""))
+
+    pv = framework_version(root, spec)
+    sv = (spec.get("framework") or {}).get("version", "")
+    if ok and sv and pv and sv != pv:
+        checks.append(make_check(
+            "spec-version", "spec 版本元数据", "WARN",
+            "spec/framework-spec.json version=%s 与项目框架版本 %s 不一致" % (sv, pv),
+            "执行 python taybct.py upgrade --to %s --dry-run 核对，或手工同步 spec 元数据" % pv))
+
+    ok, detail = run_gate_script(root, "check-class-override.py")
+    checks.append(make_check(
+        "class-override", "同包同名覆盖检查", "PASS" if ok else "FAIL", detail,
+        "移除 io.github.taybct.tool.* / io.github.mangocrisp.* 下的覆盖类，改用框架扩展点" if not ok else ""))
+
+    ok, detail = check_compose_matrix(root, scaffold)
+    checks.append(make_check(
+        "compose", "compose 与兼容矩阵", "PASS" if ok else "FAIL", detail,
+        "同步 docker-compose.yml 与 spec/compatibility-matrix.yaml 的中间件镜像与端口" if not ok else ""))
+
+    ks = key_status(root, scaffold)
+    if ks["missing"]:
+        checks.append(make_check(
+            "keys", "证书/密钥", "FAIL", "缺少证书/密钥文件: " + ", ".join(ks["missing"]),
+            "执行 python taybct.py keys rotate（或首次 python taybct.py init 自动轮换）"))
+    elif ks["needs_rotation"]:
+        if ks["bundled"]:
+            detail = "仍在使用脚手架随附的公开默认证书/密钥（%s）" % ", ".join(ks["bundled"])
+        elif ks["manifest"] is None or ks["unknown"]:
+            detail = "无法确认证书/密钥已轮换（缺少基线指纹或指纹未知）"
+        else:
+            detail = "证书/密钥尚未轮换"
+        checks.append(make_check("keys", "证书/密钥", "WARN", detail,
+                                 "执行 python taybct.py keys rotate（或首次 python taybct.py init 自动轮换）"))
+    else:
+        kst = _load_keys_state(root)
+        extra = ("，轮换时间 %s" % kst.get("rotatedAt")) if kst.get("rotatedAt") else ""
+        checks.append(make_check("keys", "证书/密钥", "PASS", "已使用项目专属证书/密钥（非脚手架默认）" + extra))
+    return checks
+
+
+def _doctor_checks(root, scaffold, spec, deep=False):
+    checks = _static_checks(root, scaffold, spec)
+    procs = load_state(root)
+    alive = []
+    stale = []
+    for item in procs:
+        pid = item.get("pid")
+        if pid and pid_alive(pid):
+            alive.append(item)
+        else:
+            stale.append(item)
+
+    warnings = []
+    infos = []
+    state_dir = root / STATE_DIR
+    if state_dir.is_dir():
+        ports_file = state_dir / PORTS_STATE_FILE
+        if ports_file.is_file():
+            try:
+                data = json.loads(ports_file.read_text(encoding="utf-8"))
+            except Exception as e:
+                warnings.append("ports.json 不是合法 JSON: %s" % e)
+            else:
+                raw = data.get("ports", data) if isinstance(data, dict) else {}
+                if not isinstance(raw, dict):
+                    warnings.append("ports.json 缺少 ports 字典")
+                else:
+                    for k, v in raw.items():
+                        if k not in DEFAULT_PUBLISHED_PORTS:
+                            warnings.append("ports.json 含未知端口键 %s" % k)
+                            continue
+                        try:
+                            if not (1 <= int(v) <= 65535):
+                                raise ValueError
+                        except (TypeError, ValueError):
+                            warnings.append("ports.json 端口值非法: %s=%r" % (k, v))
+        run_file = state_dir / RUN_STATE_FILE
+        if run_file.is_file():
+            try:
+                data = json.loads(run_file.read_text(encoding="utf-8"))
+            except Exception as e:
+                warnings.append("run.json 不是合法 JSON: %s" % e)
+            else:
+                if not isinstance(data, dict) or not isinstance(data.get("processes", []), list):
+                    warnings.append("run.json 结构不正确")
+        key_file = state_dir / KEY_STATE_FILE
+        if key_file.is_file():
+            try:
+                data = json.loads(key_file.read_text(encoding="utf-8"))
+            except Exception as e:
+                warnings.append("keys.json 不是合法 JSON: %s" % e)
+            else:
+                if isinstance(data, dict) and data.get("rotatedAt"):
+                    infos.append("证书轮换时间 %s" % data.get("rotatedAt"))
+        if alive:
+            infos.append("run 进程运行中: " + ", ".join(
+                "%s(pid=%s, 端口 %s)" % (x.get("name"), x.get("pid"), x.get("port")) for x in alive))
+            closed = [x for x in alive if x.get("port") and not port_open(x.get("port"))]
+            if closed:
+                warnings.append("进程存活但端口未监听: " + ", ".join(str(x.get("name")) for x in closed))
+        elif stale:
+            warnings.append("run.json 有 %d 条过期进程记录（进程已不存在）" % len(stale))
+    else:
+        infos.append("尚未初始化（无 .taybct/ 状态目录）")
+    if warnings:
+        checks.append(make_check("state", "本地状态文件", "WARN", "；".join(warnings + infos),
+                                 "清理损坏状态：执行 python taybct.py run --stop，或删除对应 .taybct/*.json 后重新 init"))
+    else:
+        checks.append(make_check("state", "本地状态文件", "PASS", "；".join(infos) if infos else "未发现状态文件"))
+
+    docker_ok, docker_why = docker_available()
+    checks.append(make_check(
+        "docker", "Docker 环境", "PASS" if docker_ok else "FAIL",
+        "docker 与 docker compose v2 可用" if docker_ok else docker_why,
+        "安装并启动 Docker Desktop（Linux 安装 docker-ce 与 compose 插件）" if not docker_ok else ""))
+
+    java = _find_java_cmd()
+    baseline = (spec.get("framework") or {}).get("baseline") or {}
+    required_jdk = str(baseline.get("jdk", "21"))
+    if not java:
+        checks.append(make_check("java", "JDK 环境", "FAIL", "未找到 java（JAVA_HOME 与 PATH 均不可用）",
+                                 "安装 JDK %s 并配置 JAVA_HOME" % required_jdk))
+    else:
+        jp = run_capture([java, "-version"], timeout=20)
+        jtext = (decode(jp.stderr) + decode(jp.stdout)).strip() if jp is not None else ""
+        m = re.search(r'version\s+"([^"]+)"', jtext)
+        jver = m.group(1) if m else "unknown"
+        parts = jver.split(".")
+        major = parts[1] if parts and parts[0] == "1" and len(parts) > 1 else (parts[0] if parts else "")
+        if major == required_jdk:
+            checks.append(make_check("java", "JDK 环境", "PASS", "java %s（满足基线 JDK %s）" % (jver, required_jdk)))
+        else:
+            checks.append(make_check("java", "JDK 环境", "WARN", "java %s 与基线 JDK %s 不一致" % (jver, required_jdk),
+                                     "设置 JAVA_HOME 指向 JDK %s 目录" % required_jdk))
+
+    py_ver = "%d.%d.%d" % sys.version_info[:3]
+    mvn = shutil.which("mvn")
+    if not mvn:
+        for cand in (root / "mvnw.cmd", root / "mvnw"):
+            if cand.is_file():
+                mvn = str(cand)
+                break
+    gradlew = root / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    has_gradle = gradlew.is_file()
+    tool_detail = "python %s；mvn %s；gradlew %s" % (py_ver, "可用" if mvn else "未找到", "可用" if has_gradle else "未找到")
+    if not mvn and not has_gradle:
+        checks.append(make_check("tools", "构建工具链", "FAIL", tool_detail,
+                                 "安装 Maven 或保留项目 gradlew，并确保 JDK %s 可用" % required_jdk))
+    elif sys.version_info < (3, 9):
+        checks.append(make_check("tools", "构建工具链", "WARN", tool_detail + "；Python 低于 3.9",
+                                 "升级 Python 到 3.9+"))
+    else:
+        checks.append(make_check("tools", "构建工具链", "PASS", tool_detail))
+
+    required_svcs = SCAFFOLD_SERVICES[scaffold]
+    running_svcs = set()
+    if not docker_ok:
+        checks.append(make_check("middleware", "中间件容器", "SKIP", "Docker 不可用，跳过容器状态检查"))
+    else:
+        p = run_capture(["docker", "ps", "-a", "--filter", "name=^taybct-%s-" % scaffold,
+                         "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"], timeout=20)
+        found = {}
+        for line in decode(p.stdout if p is not None else "").splitlines():
+            cols = line.split("\t")
+            if len(cols) >= 2:
+                found[cols[0]] = {"state": cols[1], "status": cols[2] if len(cols) > 2 else cols[1]}
+        parts = []
+        bad = []
+        any_found = False
+        required_names = {"taybct-%s-%s" % (scaffold, s) for s in required_svcs}
+        for svc in required_svcs:
+            cname = "taybct-%s-%s" % (scaffold, svc)
+            info = found.get(cname)
+            if not info:
+                parts.append("%s=未创建" % svc)
+                bad.append(svc)
+                continue
+            any_found = True
+            if info["state"] == "running":
+                running_svcs.add(svc)
+                parts.append("%s=运行中" % svc)
+                if "unhealthy" in info["status"]:
+                    bad.append(svc + "(unhealthy)")
+            else:
+                parts.append("%s=%s" % (svc, info["state"]))
+                bad.append(svc)
+        extras = [n for n in sorted(found) if n not in required_names]
+        if extras:
+            parts.append("选装: " + ", ".join(
+                "%s=%s" % (n.replace("taybct-%s-" % scaffold, ""), found[n]["state"]) for n in extras))
+        if not bad:
+            checks.append(make_check("middleware", "中间件容器", "PASS", "；".join(parts)))
+        else:
+            checks.append(make_check(
+                "middleware", "中间件容器", "WARN", "；".join(parts),
+                "执行 python taybct.py init 启动或修复中间件" if any_found else "执行 python taybct.py init 启动中间件"))
+
+    ports = active_ports(root)
+    saved_ports = load_ports_state(root)
+    conflicts = []
+    for svc in required_svcs:
+        if svc in running_svcs:
+            continue
+        for key, _default_host, _cport in SERVICE_PUBLISHED[svc]:
+            port = port_of(ports, key)
+            if port_open(port):
+                conflicts.append("%s 端口 %d 被其他进程占用" % (svc, port))
+    if scaffold == "single":
+        app_ports = [("run", 9102)]
+    else:
+        app_ports = [(n, CLOUD_MODULES[n][2]) for n in DEFAULT_CLOUD_MODULES.split(",")]
+    alive_ports = {int(x.get("port")) for x in alive if x.get("port")}
+    for name, port in app_ports:
+        if port in alive_ports:
+            continue
+        if port_open(port):
+            conflicts.append("应用端口 %s(%d) 被其他进程占用" % (name, port))
+    remaps = ["%s=%d" % (k, v) for k, v in sorted(saved_ports.items()) if v != DEFAULT_PUBLISHED_PORTS.get(k)]
+    remap_note = ("自定义端口: " + ", ".join(remaps)) if remaps else ""
+    if conflicts:
+        detail = "；".join(conflicts) + ("；" + remap_note if remap_note else "")
+        checks.append(make_check(
+            "ports", "端口占用", "WARN", detail,
+            "中间件端口冲突可重新执行 python taybct.py init 自动改空闲端口；应用端口冲突请释放端口或执行 python taybct.py run --stop"))
+    else:
+        checks.append(make_check("ports", "端口占用", "PASS", ("未发现冲突；" + remap_note) if remap_note else "未发现冲突"))
+
+    if deep:
+        if not docker_ok:
+            checks.append(make_check("connectivity", "中间件连通性", "SKIP", "Docker 不可用，跳过连通性探测"))
+        elif not running_svcs:
+            checks.append(make_check("connectivity", "中间件连通性", "SKIP", "中间件容器未运行，跳过连通性探测"))
+        else:
+            probes = []
+            failed = []
+            if "postgres" in running_svcs:
+                cname = "taybct-%s-postgres" % scaffold
+                r = run_capture([
+                    "docker", "exec", "-e", "PGPASSWORD=" + PG_PASSWORD, cname,
+                    "psql", "-h", "127.0.0.1", "-p", "5432", "-U", PG_USER, "-d", "postgres",
+                    "-At", "-c", "SELECT 1",
+                ], timeout=15)
+                ok_pg = r is not None and r.returncode == 0 and "1" in decode(r.stdout)
+                probes.append("postgres " + ("可用" if ok_pg else "不可用"))
+                if not ok_pg:
+                    failed.append("postgres")
+            if "redis" in running_svcs:
+                ok_redis = redis_ping(port_of(ports, "redis"))
+                probes.append("redis " + ("可用" if ok_redis else "不可用"))
+                if not ok_redis:
+                    failed.append("redis")
+            if "nacos" in running_svcs:
+                code, _ = http_request(
+                    "http://127.0.0.1:%d/nacos/v3/admin/core/state/liveness" % port_of(ports, "nacos"), timeout=3)
+                ok_nacos = code == 200
+                probes.append("nacos " + ("可用" if ok_nacos else "不可用"))
+                if not ok_nacos:
+                    failed.append("nacos")
+            checks.append(make_check("connectivity", "中间件连通性", "FAIL" if failed else "PASS", "；".join(probes),
+                                     "执行 python taybct.py init 重建或修复中间件" if failed else ""))
+    return checks
+
+
+def cmd_doctor(args):
+    root, scaffold, spec = load_project(args.dir)
+    checks = _doctor_checks(root, scaffold, spec, deep=args.deep)
+    counts = {"PASS": 0, "WARN": 0, "FAIL": 0, "SKIP": 0}
+    for c in checks:
+        counts[c["status"]] = counts.get(c["status"], 0) + 1
+    ok = counts["FAIL"] == 0 and (not args.strict or counts["WARN"] == 0)
+    pv = framework_version(root, spec) or (spec.get("framework") or {}).get("version", "")
+    payload = {
+        "schema": "taybct-doctor/1",
+        "generatedAt": now_iso(),
+        "project": {
+            "name": root.name,
+            "root": str(root),
+            "scaffold": scaffold,
+            "version": pv,
+            "specVersion": (spec.get("framework") or {}).get("version", ""),
+        },
+        "summary": {"pass": counts["PASS"], "warn": counts["WARN"], "fail": counts["FAIL"], "skip": counts["SKIP"], "total": len(checks)},
+        "ok": ok,
+        "checks": checks,
+    }
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0 if ok else 1
+    log("doctor: %s（%s，框架 %s）" % (root.name, scaffold, pv or "unknown"))
+    for c in checks:
+        extra = (" — " + c["detail"]) if c["detail"] else ""
+        if c.get("suggestion"):
+            extra += "；建议: " + c["suggestion"]
+        print("[%s] %s%s" % (c["status"], c["title"], extra))
+    summary = "doctor: %d 项通过，%d 项警告，%d 项失败" % (counts["PASS"], counts["WARN"], counts["FAIL"])
+    if counts["SKIP"]:
+        summary += "，%d 项跳过" % counts["SKIP"]
+    print(summary)
+    return 0 if ok else 1
+
+
+def _parse_semver(text):
+    m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", (text or "").strip())
+    if not m:
+        return None
+    return tuple(int(x) for x in m.groups())
+
+
+def _read_text_preserve(path):
+    raw = path.read_bytes()
+    text = raw.decode("utf-8", errors="replace")
+    return text.replace("\r\n", "\n"), ("\r\n" in text)
+
+
+def _write_text_preserve(path, text, crlf):
+    normalized = text.replace("\r\n", "\n")
+    if crlf:
+        normalized = normalized.replace("\n", "\r\n")
+    path.write_bytes(normalized.encode("utf-8"))
+
+
+def _dump_json_like(original_text, data):
+    out = json.dumps(data, ensure_ascii=False, indent=2)
+    if original_text.endswith("\n"):
+        out += "\n"
+    return out
+
+
+def _camel_to_kebab(name):
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1-\2", str(name)).lower()
+
+
+def _yaml_set_block_scalar(lines, block, key, value):
+    inside = False
+    for i, line in enumerate(lines):
+        if re.match(r"^%s:\s*$" % re.escape(block), line):
+            inside = True
+            continue
+        if inside:
+            if line and not line.startswith((" ", "\t")):
+                break
+            m = re.match(r"^(\s+%s:\s*)([\"']?)([^\"'\s#]+)([\"']?)(\s*(?:#.*)?)$" % re.escape(key), line)
+            if m:
+                q1 = m.group(2) or ""
+                q2 = m.group(4) or q1
+                new_line = m.group(1) + q1 + value + q2 + m.group(5)
+                if new_line == line:
+                    return False, lines
+                lines[i] = new_line
+                return True, lines
+    return False, lines
+
+
+def _yaml_set_coord_version(lines, keys, target):
+    inside = False
+    changed = []
+    for i, line in enumerate(lines):
+        if re.match(r"^distribution:\s*$", line):
+            inside = True
+            continue
+        if inside and line and not line.startswith((" ", "\t")):
+            break
+        if not inside:
+            continue
+        m = re.match(r'^(\s+)([A-Za-z0-9_-]+)(:\s*")([^"]*):([^":]+)(".*)$', line)
+        if not m or m.group(2) not in keys:
+            continue
+        oldver = m.group(5)
+        if oldver != target and _parse_semver(oldver):
+            lines[i] = m.group(1) + m.group(2) + m.group(3) + m.group(4) + ":" + target + m.group(6)
+            if m.group(2) not in changed:
+                changed.append(m.group(2))
+    return changed, lines
+
+
+def plan_upgrade(root, scaffold, spec, target, force=False):
+    """生成升级计划（不写盘）。返回内部结构，_changes 含文件内容。"""
+    current = framework_version(root, spec)
+    out = {
+        "schema": "taybct-upgrade/1",
+        "generatedAt": now_iso(),
+        "project": {"name": root.name, "root": str(root), "scaffold": scaffold},
+        "from": current,
+        "to": target,
+        "targetEntry": None,
+        "versionsInRange": [],
+        "breaking": [],
+        "warnings": [],
+        "problems": [],
+        "migrations": [],
+        "manualConfirm": [],
+        "handoverNotes": [],
+        "_changes": [],
+    }
+    cur_t = _parse_semver(current)
+    tgt_t = _parse_semver(target)
+    if not tgt_t:
+        out["problems"].append("目标版本格式不正确: %r（应为 x.y.z）" % target)
+    if not cur_t:
+        out["problems"].append("无法读取当前框架版本: %r（检查 pom.xml 项目版本与 spec/framework-spec.json）" % current)
+    if not cur_t or not tgt_t:
+        return out
+    if tgt_t == cur_t:
+        out["problems"].append("当前已是目标版本 %s，无需升级" % target)
+        return out
+    if tgt_t[:2] != cur_t[:2]:
+        out["problems"].append("跨版本线升级（%s → %s）不支持自动处理，请按目标版本迁移文档手工升级" % (current, target))
+        return out
+    if tgt_t < cur_t and not force:
+        out["problems"].append("目标版本 %s 低于当前版本 %s；如确需降级请加 --force" % (target, current))
+
+    changelog_path = root / "spec" / "changelog.json"
+    changelog = None
+    if not changelog_path.is_file():
+        out["problems"].append("缺少 spec/changelog.json")
+    else:
+        try:
+            changelog = json.loads(changelog_path.read_text(encoding="utf-8"))
+        except Exception as e:
+            out["problems"].append("spec/changelog.json 不是合法 JSON: %s" % e)
+    entries_all = []
+    if isinstance(changelog, dict) and isinstance(changelog.get("entries"), list):
+        entries_all = [e for e in changelog["entries"] if isinstance(e, dict)]
+    ranged = []
+    for e in entries_all:
+        vt = _parse_semver(e.get("version"))
+        if vt and cur_t < vt <= tgt_t:
+            ranged.append((vt, e))
+    ranged.sort(key=lambda x: x[0])
+    entries = [e for _, e in ranged]
+    out["versionsInRange"] = [e.get("version") for e in entries]
+    target_entry = None
+    for e in entries_all:
+        if e.get("version") == target:
+            target_entry = e
+            break
+    out["targetEntry"] = target_entry
+    if target_entry is None:
+        out["warnings"].append("spec/changelog.json 未包含目标版本 %s 的变更说明；请核对目标版本发布说明" % target)
+    out["breaking"] = [e.get("version") for e in entries if e.get("breaking")]
+    for e in entries:
+        ev = e.get("version", "")
+        for m in e.get("migrations") or []:
+            if isinstance(m, dict):
+                out["migrations"].append({
+                    "version": ev, "type": m.get("type", ""),
+                    "summary": m.get("summary", ""), "reference": m.get("reference", ""),
+                })
+        for t in e.get("manualConfirm") or []:
+            out["manualConfirm"].append({"version": ev, "text": str(t)})
+        for t in e.get("handover") or []:
+            out["handoverNotes"].append({"version": ev, "text": str(t)})
+
+    entry_baseline = (target_entry or {}).get("baseline") or {}
+
+    pom_path = root / "pom.xml"
+    if not pom_path.is_file():
+        out["problems"].append("缺少 pom.xml")
+    else:
+        text, crlf = _read_text_preserve(pom_path)
+        pat = re.compile(r"(<spring-taybct-tools\.version>\s*)([^<\s]+)(\s*</spring-taybct-tools\.version>)")
+        m = pat.search(text)
+        if not m:
+            out["problems"].append("pom.xml 未找到 <spring-taybct-tools.version> 属性")
+        elif m.group(2) != target:
+            new_text = pat.sub(lambda mm: mm.group(1) + target + mm.group(3), text, count=1)
+            if new_text != text:
+                out["_changes"].append({
+                    "file": "pom.xml", "path": pom_path, "new_text": new_text, "crlf": crlf,
+                    "summary": "spring-taybct-tools.version: %s → %s" % (m.group(2), target),
+                })
+
+    gp_path = root / "gradle.properties"
+    if not gp_path.is_file():
+        out["problems"].append("缺少 gradle.properties")
+    else:
+        text, crlf = _read_text_preserve(gp_path)
+        pat = re.compile(r"(?m)^(taybct-project\.spring-taybct-tools\.version=)(\S+)([ \t]*)$")
+        m = pat.search(text)
+        if not m:
+            out["problems"].append("gradle.properties 未找到 taybct-project.spring-taybct-tools.version")
+        elif m.group(2) != target:
+            new_text = pat.sub(lambda mm: mm.group(1) + target + mm.group(3), text, count=1)
+            if new_text != text:
+                out["_changes"].append({
+                    "file": "gradle.properties", "path": gp_path, "new_text": new_text, "crlf": crlf,
+                    "summary": "taybct-project.spring-taybct-tools.version: %s → %s" % (m.group(2), target),
+                })
+
+    fs_path = root / "spec" / "framework-spec.json"
+    if not fs_path.is_file():
+        out["problems"].append("缺少 spec/framework-spec.json")
+    else:
+        text, crlf = _read_text_preserve(fs_path)
+        try:
+            data = json.loads(text)
+        except Exception as e:
+            out["problems"].append("spec/framework-spec.json 不是合法 JSON: %s" % e)
+            data = None
+        if isinstance(data, dict):
+            diffs = []
+            fw = data.setdefault("framework", {})
+            if fw.get("version") != target:
+                fw["version"] = target
+                diffs.append("framework.version → %s" % target)
+            dist = data.setdefault("distribution", {})
+            for key in ("bom", "archetype"):
+                val = dist.get(key)
+                if isinstance(val, str) and ":" in val:
+                    coord, _sep, oldver = val.rpartition(":")
+                    if oldver != target and _parse_semver(oldver):
+                        dist[key] = coord + ":" + target
+                        diffs.append("distribution.%s → %s" % (key, target))
+            baseline = fw.get("baseline")
+            base_diffs = []
+            if isinstance(baseline, dict) and isinstance(entry_baseline, dict):
+                for k, v in entry_baseline.items():
+                    if k in baseline and str(baseline.get(k)) != str(v):
+                        baseline[k] = str(v)
+                        base_diffs.append("%s=%s" % (k, v))
+            if base_diffs:
+                diffs.append("baseline: " + ", ".join(base_diffs))
+            if diffs:
+                new_text = _dump_json_like(text, data)
+                if new_text != text:
+                    out["_changes"].append({
+                        "file": "spec/framework-spec.json", "path": fs_path, "new_text": new_text, "crlf": crlf,
+                        "summary": "；".join(diffs),
+                    })
+
+    matrix_path = root / "spec" / "compatibility-matrix.yaml"
+    if not matrix_path.is_file():
+        out["problems"].append("缺少 spec/compatibility-matrix.yaml")
+    else:
+        text, crlf = _read_text_preserve(matrix_path)
+        lines = text.split("\n")
+        m_diffs = []
+        changed, lines = _yaml_set_block_scalar(lines, "framework", "version", target)
+        if changed:
+            m_diffs.append("framework.version → %s" % target)
+        coord_keys, lines = _yaml_set_coord_version(lines, ("bom", "archetype"), target)
+        if coord_keys:
+            m_diffs.append("distribution.%s → %s" % ("/".join(coord_keys), target))
+        if isinstance(entry_baseline, dict):
+            for k, v in entry_baseline.items():
+                key = _camel_to_kebab(k)
+                changed, lines = _yaml_set_block_scalar(lines, "baseline", key, str(v))
+                if changed:
+                    m_diffs.append("baseline.%s=%s" % (key, v))
+        if m_diffs:
+            new_text = "\n".join(lines)
+            if new_text != text:
+                out["_changes"].append({
+                    "file": "spec/compatibility-matrix.yaml", "path": matrix_path, "new_text": new_text, "crlf": crlf,
+                    "summary": "；".join(m_diffs),
+                })
+
+    if isinstance(changelog, dict) and changelog_path.is_file():
+        text, crlf = _read_text_preserve(changelog_path)
+        try:
+            cdata = json.loads(text)
+        except Exception:
+            cdata = None
+        if isinstance(cdata, dict):
+            diffs = []
+            if cdata.get("current") != target:
+                cdata["current"] = target
+                diffs.append("current → %s" % target)
+            today = time.strftime("%Y-%m-%d")
+            if diffs and cdata.get("updatedAt") != today:
+                cdata["updatedAt"] = today
+                diffs.append("updatedAt → %s" % today)
+            if diffs:
+                new_text = _dump_json_like(text, cdata)
+                if new_text != text:
+                    out["_changes"].append({
+                        "file": "spec/changelog.json", "path": changelog_path, "new_text": new_text, "crlf": crlf,
+                        "summary": "；".join(diffs),
+                    })
+    return out
+
+
+def cmd_upgrade(args):
+    root, scaffold, spec = load_project(args.dir)
+    target = (args.to or "").strip()
+    plan = plan_upgrade(root, scaffold, spec, target, force=args.force)
+    problems = list(plan["problems"])
+    warnings = list(plan["warnings"])
+    if plan["breaking"] and not args.force:
+        if args.dry_run:
+            warnings.append("目标版本区间存在 breaking 变更（%s）；真正应用时需加 --force" % ", ".join(plan["breaking"]))
+        else:
+            problems.append("目标版本区间存在 breaking 变更（%s），请先阅读 migrations / manualConfirm；确认后再加 --force"
+                            % ", ".join(plan["breaking"]))
+    changes = plan["_changes"]
+    public = {
+        "schema": plan["schema"],
+        "generatedAt": plan["generatedAt"],
+        "project": plan["project"],
+        "from": plan["from"],
+        "to": plan["to"],
+        "dryRun": bool(args.dry_run),
+        "applied": False,
+        "backupDir": "",
+        "targetEntry": plan["targetEntry"],
+        "versionsInRange": plan["versionsInRange"],
+        "breaking": plan["breaking"],
+        "warnings": warnings,
+        "problems": problems,
+        "changes": [{"file": c["file"], "summary": c["summary"]} for c in changes],
+        "migrations": plan["migrations"],
+        "manualConfirm": plan["manualConfirm"],
+        "handoverNotes": plan["handoverNotes"],
+        "checks": [],
+        "nextSteps": [],
+    }
+    if problems:
+        public["nextSteps"] = ["修正上述问题后重试"]
+        if args.json:
+            print(json.dumps(public, ensure_ascii=False, indent=2))
+            return 1
+        log("upgrade: %s → %s（%s）" % (plan["from"] or "unknown", target, scaffold))
+        for p in problems:
+            log("错误: " + p)
+        return 1
+
+    if not args.dry_run and changes:
+        backup_dir = None
+        if not args.no_backup:
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            backup_dir = root / STATE_DIR / "backup" / ("upgrade-%s-to-%s-%s" % (plan["from"], target, stamp))
+            for c in changes:
+                dest = backup_dir / c["file"]
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if c["path"].is_file():
+                    shutil.copy2(c["path"], dest)
+            public["backupDir"] = backup_dir.resolve().relative_to(root.resolve()).as_posix()
+        for c in changes:
+            _write_text_preserve(c["path"], c["new_text"], c["crlf"])
+        public["applied"] = True
+
+        checks = []
+        ok, detail = run_gate_script(root, "check-version-sync.py")
+        checks.append(make_check("version-sync", "版本一致性", "PASS" if ok else "FAIL", detail,
+                                 "检查 pom.xml 与 gradle.properties 的版本属性" if not ok else ""))
+        spec_errs = []
+        for rel in ("spec/framework-spec.json", "spec/changelog.json"):
+            try:
+                json.loads((root / rel).read_text(encoding="utf-8"))
+            except Exception as e:
+                spec_errs.append("%s: %s" % (rel, e))
+        checks.append(make_check("spec-json", "spec JSON 可解析", "FAIL" if spec_errs else "PASS",
+                                 "；".join(spec_errs) if spec_errs else "framework-spec / changelog 合法"))
+        public["checks"] = checks
+
+    next_steps = []
+    if args.dry_run:
+        next_steps.append("确认无误后去掉 --dry-run 应用修改")
+    if plan["migrations"]:
+        next_steps.append("按 migrations 逐项处理（配置 / 代码 / SQL / 构建）")
+    if plan["manualConfirm"] or plan["handoverNotes"]:
+        next_steps.append("发布/交付前核对 manualConfirm 与 handoverNotes")
+    next_steps.append("执行 python taybct.py doctor，然后 python taybct.py run 验证，提交前运行 python taybct.py verify")
+    if public["backupDir"]:
+        next_steps.append("如需回滚：用备份目录 %s 中的文件覆盖对应文件" % public["backupDir"])
+    if any(c["status"] == "FAIL" for c in public["checks"]):
+        next_steps.append("升级后检查未通过：按提示修复，或使用备份回滚")
+    public["nextSteps"] = next_steps
+
+    rc = 1 if any(c["status"] == "FAIL" for c in public["checks"]) else 0
+    if args.json:
+        print(json.dumps(public, ensure_ascii=False, indent=2))
+        return rc
+    state_text = "dry-run 预演" if args.dry_run else ("已应用" if public["applied"] else "未修改")
+    log("upgrade: %s → %s（%s，%s）" % (plan["from"] or "unknown", target, scaffold, state_text))
+    for w in warnings:
+        log("警告: " + w)
+    if changes:
+        for c in changes:
+            log(("计划修改: " if args.dry_run else "已修改: ") + c["file"] + " — " + c["summary"])
+    else:
+        log("无需修改文件")
+    if public["backupDir"]:
+        log("备份目录: " + public["backupDir"])
+    if plan["targetEntry"]:
+        log("目标版本 %s 变更（releaseNotes: %s）:" % (target, plan["targetEntry"].get("releaseNotes", "-")))
+        for line in plan["targetEntry"].get("changes") or []:
+            log("  - " + str(line))
+    if plan["migrations"]:
+        log("迁移项:")
+        for m in plan["migrations"]:
+            ref = ("（参考: %s）" % m["reference"]) if m["reference"] else ""
+            log("  - [%s/%s] %s%s" % (m["version"], m["type"], m["summary"], ref))
+    if plan["manualConfirm"]:
+        log("需要人工确认:")
+        for m in plan["manualConfirm"]:
+            log("  - [%s] %s" % (m["version"], m["text"]))
+    if plan["handoverNotes"]:
+        log("交付/升级注意:")
+        for m in plan["handoverNotes"]:
+            log("  - [%s] %s" % (m["version"], m["text"]))
+    for c in public["checks"]:
+        log("[%s] %s — %s" % (c["status"], c["title"], c["detail"]))
+    for s in next_steps:
+        log("下一步: " + s)
+    return rc
+
+
+def _git_handover_info(root):
+    if not (root / ".git").exists():
+        return None
+
+    def _git(*cmd):
+        p = run_capture(["git"] + list(cmd), cwd=root, timeout=15)
+        if p is None or p.returncode != 0:
+            return ""
+        return decode(p.stdout).strip()
+
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    commit = _git("rev-parse", "--short", "HEAD")
+    dirty = len([x for x in _git("status", "--porcelain").splitlines() if x.strip()])
+    if not branch and not commit:
+        return None
+    return {"branch": branch, "commit": commit, "dirtyFiles": dirty}
+
+
+def _handover_ports(svc, ports):
+    items = []
+    for key, default_host, cport in SERVICE_PUBLISHED[svc]:
+        hp = port_of(ports, key)
+        items.append({
+            "key": key, "hostPort": hp, "containerPort": cport,
+            "defaultPort": default_host, "remapped": hp != default_host,
+        })
+    return items
+
+
+def build_handover_data(root, scaffold, spec):
+    fw = spec.get("framework") or {}
+    dist = spec.get("distribution") or {}
+    fv = framework_version(root, spec) or fw.get("version", "")
+    ports = active_ports(root)
+    saved = load_ports_state(root)
+    required = SCAFFOLD_SERVICES[scaffold]
+    optional_names = ("rabbitmq", "elasticsearch", "logstash", "rustfs")
+    images = compose_service_images(root, list(required) + list(optional_names))
+    services = [{"name": svc, "image": images.get(svc, ""), "required": True, "ports": _handover_ports(svc, ports)}
+                for svc in required]
+    optional = [{"name": svc, "image": images.get(svc, ""), "required": False, "ports": _handover_ports(svc, ports)}
+                for svc in optional_names]
+    if scaffold == "single":
+        modules = [{"name": "run", "port": 9102, "entry": True}]
+    else:
+        modules = [{"name": CLOUD_MODULES[n][0], "port": CLOUD_MODULES[n][2], "entry": n == "gateway"}
+                   for n in DEFAULT_CLOUD_MODULES.split(",")]
+    ks = key_status(root, scaffold)
+    file_states = {}
+    for name in KEY_FILE_NAMES:
+        if name in ks["missing"]:
+            file_states[name] = "missing"
+        elif name in ks["bundled"]:
+            file_states[name] = "bundled"
+        elif name in ks["rotated"]:
+            file_states[name] = "rotated"
+        else:
+            file_states[name] = "unknown"
+    if ks["missing"]:
+        kstatus = "missing"
+    elif ks["needs_rotation"]:
+        kstatus = "unrotated"
+    else:
+        kstatus = "rotated"
+    kst = _load_keys_state(root)
+    keys = {
+        "status": kstatus,
+        "dir": ks["dir"].relative_to(root).as_posix() if ks["dir"] else "",
+        "files": file_states,
+        "rotatedAt": kst.get("rotatedAt", ""),
+        "validityDays": kst.get("validityDays"),
+    }
+    checks = _static_checks(root, scaffold, spec)
+    counts = {"pass": 0, "warn": 0, "fail": 0}
+    for c in checks:
+        key = {"PASS": "pass", "WARN": "warn", "FAIL": "fail"}.get(c["status"])
+        if key:
+            counts[key] += 1
+    latest = None
+    cl_path = root / "spec" / "changelog.json"
+    if cl_path.is_file():
+        try:
+            cdata = json.loads(cl_path.read_text(encoding="utf-8"))
+            entries = [e for e in (cdata.get("entries") or []) if isinstance(e, dict)]
+            for e in entries:
+                if e.get("version") == fv:
+                    latest = e
+                    break
+            if latest is None and entries:
+                latest = entries[0]
+        except Exception:
+            latest = None
+    upgrade_notes = {
+        "version": (latest or {}).get("version", ""),
+        "handover": list((latest or {}).get("handover") or []),
+        "manualConfirm": list((latest or {}).get("manualConfirm") or []),
+        "releaseNotes": (latest or {}).get("releaseNotes", ""),
+    }
+    remapped = {k: v for k, v in saved.items() if v != DEFAULT_PUBLISHED_PORTS.get(k)}
+    remap_note = ["%s=%d（默认 %d）" % (k, v, DEFAULT_PUBLISHED_PORTS.get(k)) for k, v in sorted(remapped.items())]
+    limits = [
+        "本脚手架仅用于本地开发与验证，不连接、不操作生产环境（见 spec/framework-spec.json 的 no-production-actions 规则）；生产部署请按团队运维规范单独准备。",
+        "本报告不记录任何密钥、口令或连接串明文；配置中的敏感值以实际环境变量 / 配置中心为准。",
+        "本地端口映射只影响本机开发环境，生产端口与拓扑以运维规划为准。",
+        "运行前请先执行 python taybct.py init 启动中间件并导入 Nacos / 数据库。",
+    ]
+    if kstatus != "rotated":
+        limits.append("证书/密钥当前状态为 %s：禁止用于共享环境或生产，请执行 python taybct.py keys rotate 轮换为项目专属密钥。" % kstatus)
+    if remap_note:
+        limits.append("当前存在自定义端口映射（.taybct/ports.json）：%s；其他机器需重新 init 或显式配置 TAYBCT_*_PORT。" % "，".join(remap_note))
+    docs_base = dist.get("docs", "")
+    line = fw.get("line", "")
+    docs = {
+        "docs": docs_base,
+        "quickstart": (docs_base.rstrip("/") + "/" + line + "/get-started/quickstart.html") if docs_base and line else "",
+        "versionsManifest": dist.get("versionsManifest", ""),
+        "releaseNotes": dist.get("releaseNotes", ""),
+    }
+    commands = [
+        {"name": "初始化本地中间件", "command": "python taybct.py init"},
+        {"name": "构建并后台启动应用", "command": "python taybct.py run"},
+        {"name": "停止应用", "command": "python taybct.py run --stop"},
+        {"name": "提交前门禁校验", "command": "python taybct.py verify"},
+        {"name": "体检与排障（深探连通性）", "command": "python taybct.py doctor --deep"},
+        {"name": "查看证书/密钥状态", "command": "python taybct.py keys status"},
+        {"name": "轮换证书/密钥", "command": "python taybct.py keys rotate"},
+        {"name": "升级框架版本（先预演）", "command": "python taybct.py upgrade --to <x.y.z> --dry-run"},
+        {"name": "导出离线镜像包", "command": "python taybct.py images save"},
+        {"name": "导入离线镜像包", "command": "python taybct.py images load"},
+        {"name": "构建（Maven）", "command": "mvn -B clean package"},
+        {"name": "构建（Gradle）", "command": "./gradlew build  # Windows: gradlew.bat build"},
+    ]
+    return {
+        "schema": "taybct-handover/1",
+        "generatedAt": now_iso(),
+        "project": {
+            "name": root.name,
+            "root": str(root),
+            "scaffold": scaffold,
+            "frameworkVersion": fv,
+            "line": line,
+            "baseline": fw.get("baseline") or {},
+            "git": _git_handover_info(root),
+        },
+        "services": services,
+        "optionalServices": optional,
+        "modules": modules,
+        "commands": commands,
+        "keys": keys,
+        "portsState": {"stored": saved, "remapped": remapped},
+        "checks": {"items": checks, "summary": counts},
+        "upgradeNotes": upgrade_notes,
+        "limits": limits,
+        "docs": docs,
+    }
+
+
+def _md_escape(value):
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def _md_table(headers, rows):
+    lines = ["| " + " | ".join(headers) + " |", "| " + " | ".join("---" for _ in headers) + " |"]
+    for row in rows:
+        lines.append("| " + " | ".join(_md_escape(x) for x in row) + " |")
+    return "\n".join(lines)
+
+
+def render_handover_markdown(data):
+    p = data["project"]
+    bl = p.get("baseline") or {}
+    out = []
+    out.append("# Spring TayBct 项目交付说明（%s）" % p["name"])
+    out.append("")
+    out.append("> 由 `python taybct.py handover` 于 %s 生成，内容取自项目当前实际状态；报告不含任何密钥或口令明文。"
+               % data["generatedAt"])
+    out.append("")
+    out.append("## 1. 项目概览")
+    out.append("")
+    rows = [
+        ["项目目录", p["root"]],
+        ["脚手架", p["scaffold"]],
+        ["框架版本", p["frameworkVersion"] or "-"],
+        ["版本线", p["line"] or "-"],
+        ["JDK", bl.get("jdk", "-")],
+        ["Spring Boot", bl.get("springBoot", "-")],
+        ["Spring Cloud", bl.get("springCloud", "-")],
+        ["Spring Cloud Alibaba", bl.get("springCloudAlibaba", "-")],
+    ]
+    git = p.get("git")
+    if git:
+        rows.append(["Git 分支", git.get("branch") or "-"])
+        rows.append(["Git 提交", git.get("commit") or "-"])
+        rows.append(["工作区未提交文件", ("%d 个" % git.get("dirtyFiles")) if git.get("dirtyFiles") else "干净"])
+    out.append(_md_table(["项", "值"], rows))
+    out.append("")
+    out.append("## 2. 中间件与端口（本地开发）")
+    out.append("")
+    svc_rows = []
+    for svc in data["services"]:
+        port_text = ", ".join("%d→%d" % (x["hostPort"], x["containerPort"]) for x in svc["ports"])
+        remap = "；".join("%s 已从默认 %d 重映射为 %d" % (x["key"], x["defaultPort"], x["hostPort"])
+                         for x in svc["ports"] if x.get("remapped"))
+        svc_rows.append([svc["name"], svc["image"] or "-", port_text, "必需" + (("（%s）" % remap) if remap else "")])
+    out.append(_md_table(["服务", "镜像", "宿主机端口→容器端口", "备注"], svc_rows))
+    out.append("")
+    out.append("选装中间件（需要时执行 `python taybct.py init --with mq,es,logstash,rustfs`）：")
+    out.append("")
+    for svc in data.get("optionalServices") or []:
+        port_text = ", ".join("%d→%d" % (x["hostPort"], x["containerPort"]) for x in svc["ports"])
+        out.append("- `%s`：镜像 `%s`，端口 %s" % (svc["name"], svc["image"] or "-", port_text))
+    out.append("")
+    out.append("## 3. 应用模块与入口")
+    out.append("")
+    mod_rows = []
+    for m in data["modules"]:
+        mod_rows.append([m["name"], str(m["port"]), "入口" if m.get("entry") else "业务/支撑模块"])
+    out.append(_md_table(["模块", "端口", "备注"], mod_rows))
+    out.append("")
+    entry = [m for m in data["modules"] if m.get("entry")]
+    if entry:
+        out.append("本地入口：`http://localhost:%d`（前端与接口路径按项目配置，前端示例见文档）。" % entry[0]["port"])
+        out.append("")
+    out.append("## 4. 启动与常用命令")
+    out.append("")
+    out.append("```bash")
+    for c in data["commands"]:
+        out.append("# " + c["name"])
+        out.append(c["command"])
+    out.append("```")
+    out.append("")
+    out.append("## 5. 证书与密钥状态")
+    out.append("")
+    ks = data["keys"]
+    state_cn = {
+        "rotated": "项目专属（已轮换）",
+        "unrotated": "未轮换 / 无法确认（存在风险）",
+        "missing": "文件缺失",
+    }.get(ks["status"], ks["status"])
+    out.append("- 状态：**%s**" % state_cn)
+    if ks.get("dir"):
+        out.append("- 目录：`%s`" % ks["dir"])
+    if ks.get("rotatedAt"):
+        out.append("- 轮换时间：%s" % ks["rotatedAt"])
+    if ks.get("validityDays"):
+        out.append("- 证书有效期：%s 天" % ks["validityDays"])
+    out.append("")
+    file_cn = {"rotated": "项目专属", "bundled": "脚手架默认（公开）", "missing": "缺失", "unknown": "未知"}
+    out.append(_md_table(["文件", "状态"], [[n, file_cn.get(s, s)] for n, s in (ks.get("files") or {}).items()]))
+    out.append("")
+    if ks["status"] != "rotated":
+        out.append("> 警告：证书/密钥尚未轮换为项目专属，禁止用于共享环境或生产；请执行 `python taybct.py keys rotate`。")
+        out.append("")
+    out.append("## 6. 交付前检查")
+    out.append("")
+    cs = data["checks"]["summary"]
+    out.append("结果：%d 通过，%d 警告，%d 失败（对应 `python taybct.py verify` 的静态门禁）。" % (cs["pass"], cs["warn"], cs["fail"]))
+    out.append("")
+    for c in data["checks"]["items"]:
+        line = "- [%s] %s — %s" % (c["status"], c["title"], c["detail"])
+        if c.get("suggestion"):
+            line += "；建议：%s" % c["suggestion"]
+        out.append(line)
+    out.append("")
+    notes = data["upgradeNotes"]
+    out.append("## 7. 升级与变更注意（当前版本 %s）" % (notes.get("version") or p["frameworkVersion"] or "-"))
+    out.append("")
+    if notes.get("handover"):
+        out.append("交付/升级注意：")
+        out.append("")
+        for t in notes["handover"]:
+            out.append("- " + str(t))
+        out.append("")
+    if notes.get("manualConfirm"):
+        out.append("需要人工确认：")
+        out.append("")
+        for t in notes["manualConfirm"]:
+            out.append("- " + str(t))
+        out.append("")
+    if not notes.get("handover") and not notes.get("manualConfirm"):
+        out.append("当前版本无额外交付/人工确认项。")
+        out.append("")
+    out.append("## 8. 已知限制与安全提示")
+    out.append("")
+    for t in data["limits"]:
+        out.append("- " + t)
+    out.append("")
+    out.append("## 9. 参考资料")
+    out.append("")
+    docs = data["docs"]
+    if docs.get("quickstart"):
+        out.append("- 5 分钟 Quickstart：%s" % docs["quickstart"])
+    if docs.get("docs"):
+        out.append("- 框架文档：%s" % docs["docs"])
+    if docs.get("releaseNotes"):
+        out.append("- 发布日志：%s" % docs["releaseNotes"])
+    if docs.get("versionsManifest"):
+        out.append("- 版本清单：%s" % docs["versionsManifest"])
+    out.append("")
+    return "\n".join(out)
+
+
+def _display_path(root, path):
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except Exception:
+        return str(path)
+
+
+def _write_handover_zip(report_path, data, zip_path):
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(report_path, arcname=report_path.name)
+        z.writestr("handover.json", json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def cmd_handover(args):
+    root, scaffold, spec = load_project(args.dir)
+    if args.zip_output and not args.zip:
+        fail("--zip-output 需要与 --zip 一起使用")
+    report_path = Path(args.output or "HANDOVER.md")
+    if not report_path.is_absolute():
+        report_path = (root / report_path).resolve()
+    if report_path.exists() and not args.force:
+        fail("目标文件已存在: %s（如需覆盖请加 --force，或用 --output 指定其他路径）" % report_path)
+    data = build_handover_data(root, scaffold, spec)
+    md = render_handover_markdown(data)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_bytes((md.replace("\r\n", "\n") + "\n").encode("utf-8"))
+    zip_path = None
+    if args.zip:
+        if args.zip_output:
+            zip_path = Path(args.zip_output)
+            if not zip_path.is_absolute():
+                zip_path = (root / zip_path).resolve()
+        else:
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            zip_path = root / STATE_DIR / "handover" / (
+                "taybct-handover-%s-%s-%s.zip" % (scaffold, data["project"]["frameworkVersion"] or "unknown", stamp))
+        if zip_path.exists() and not args.force:
+            fail("压缩包已存在: %s（加 --force 覆盖或指定 --zip-output）" % zip_path)
+        _write_handover_zip(report_path, data, zip_path)
+    report_rel = _display_path(root, report_path)
+    zip_rel = _display_path(root, zip_path) if zip_path else ""
+    payload = dict(data)
+    payload["output"] = {"reportPath": report_rel, "zipPath": zip_rel}
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    log("handover: %s（%s，框架 %s）" % (root.name, scaffold, data["project"]["frameworkVersion"] or "unknown"))
+    cs = data["checks"]["summary"]
+    log("交付前检查: %d 项通过，%d 项警告，%d 项失败" % (cs["pass"], cs["warn"], cs["fail"]))
+    for c in data["checks"]["items"]:
+        if c["status"] != "PASS":
+            log("[%s] %s — %s" % (c["status"], c["title"], c["detail"]))
+    log("已生成交接报告: %s" % report_rel)
+    if zip_path:
+        log("已打包: %s（内含 %s 与 handover.json）" % (zip_rel, report_path.name))
+    if cs["fail"]:
+        log("注意: 存在未通过的交付前检查，交付前请先处理")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="taybct.py", description="Spring TayBct 本地开发 CLI（init / run / verify / images）")
+    parser = argparse.ArgumentParser(prog="taybct.py", description="Spring TayBct 本地开发 CLI（init / run / verify / doctor / upgrade / handover / keys / images）")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_init = sub.add_parser("init", aliases=["ini"], help="初始化本地开发环境与中间件")
@@ -2339,6 +3497,31 @@ def build_parser():
     p_verify = sub.add_parser("verify", help="提交前门禁校验")
     p_verify.add_argument("--dir", help="项目根目录")
     p_verify.set_defaults(func=cmd_verify)
+
+    p_doctor = sub.add_parser("doctor", help="只读体检：环境 / 规约 / 中间件 / 端口 / 密钥，定位问题并给出修复建议")
+    p_doctor.add_argument("--dir", help="项目根目录")
+    p_doctor.add_argument("--deep", action="store_true", help="额外探测运行中中间件的连通性（Nacos / PostgreSQL / Redis）")
+    p_doctor.add_argument("--strict", action="store_true", help="把 WARN 也视为失败（退出码 1）")
+    p_doctor.add_argument("--json", action="store_true", help="输出机器可读 JSON（schema: taybct-doctor/1）")
+    p_doctor.set_defaults(func=cmd_doctor)
+
+    p_upgrade = sub.add_parser("upgrade", help="升级项目框架版本：同步 pom / gradle 版本与 spec 元数据，并输出目标版本迁移项")
+    p_upgrade.add_argument("--dir", help="项目根目录")
+    p_upgrade.add_argument("--to", required=True, help="目标框架版本（x.y.z，仅支持当前版本线内升级）")
+    p_upgrade.add_argument("--dry-run", action="store_true", help="只预览修改与迁移项，不写文件")
+    p_upgrade.add_argument("--force", action="store_true", help="允许 breaking 变更或降级（需自行确认 migrations / manualConfirm）")
+    p_upgrade.add_argument("--no-backup", action="store_true", help="应用修改前不备份到 .taybct/backup/")
+    p_upgrade.add_argument("--json", action="store_true", help="输出机器可读 JSON（schema: taybct-upgrade/1）")
+    p_upgrade.set_defaults(func=cmd_upgrade)
+
+    p_handover = sub.add_parser("handover", help="生成项目交付说明 HANDOVER.md，汇总版本 / 端口 / 密钥 / 检查状态 / 注意事项")
+    p_handover.add_argument("--dir", help="项目根目录")
+    p_handover.add_argument("--output", help="交接报告路径（默认项目根目录 HANDOVER.md）")
+    p_handover.add_argument("--zip", action="store_true", help="同时打包 zip（默认 .taybct/handover/taybct-handover-<scaffold>-<版本>-<时间>.zip）")
+    p_handover.add_argument("--zip-output", help="zip 输出路径（需配合 --zip）")
+    p_handover.add_argument("--force", action="store_true", help="覆盖已存在的报告或 zip")
+    p_handover.add_argument("--json", action="store_true", help="输出机器可读 JSON（schema: taybct-handover/1）")
+    p_handover.set_defaults(func=cmd_handover)
 
     p_keys = sub.add_parser("keys", help="证书/密钥：查看状态 / 轮换（RSA、SM2、JWT、SM3、SM4）")
     keys_sub = p_keys.add_subparsers(dest="keys_action", required=True)

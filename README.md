@@ -53,16 +53,16 @@ OnlyOffice 文档编辑器
 
 ## 示例
 
-- [示例项目（PureAdmin）](https://mangocrisp.top/pureadmin)
+- 前端示例：[vue-pure-admin（spring-taybct 分支）](https://gitee.com/mangocrisp/vue-pure-admin/tree/spring-taybct/)（纯前端项目，拉取后本地启动）
 
 > 本项目为纯后端项目，以上展示的前端界面是 [vue-pure-admin（Mango Crisp）](https://github.com/mangocrisp/vue-pure-admin) 基于本项目
 > 和 [vue-pure-admin](https://github.com/pure-admin/vue-pure-admin) 开发的前端示例项目
 
-## JavaDoc 口文档
+## JavaDoc 接口文档
 
-<a href="https://mangocrisp.top/javadoc/spring-taybct-tools-doc/index.html" target="_blank" >spring-taybct-tools 接口文档</a>
+<a href="https://mangocrisp.github.io/javadoc/spring-taybct-tools-doc/index.html" target="_blank">spring-taybct-tools 接口文档</a>
 
-<a href="https://mangocrisp.top/javadoc/spring-taybct-doc/index.html" target="_blank" >spring-taybct 接口文档</a>
+<a href="https://mangocrisp.github.io/javadoc/spring-taybct-cloud-doc/index.html" target="_blank">spring-taybct-cloud 接口文档</a>
 
 ### 仓库模板
 
@@ -70,7 +70,7 @@ OnlyOffice 文档编辑器
 
 ### 本地创建
 
-[快速开始](https://mangocrisp.top/code/taybct/3.5.x/get-started/)
+[5 分钟 Quickstart](https://mangocrisp.github.io/code/taybct/3.5.x/get-started/quickstart.html) ｜ [快速开始](https://mangocrisp.github.io/code/taybct/3.5.x/get-started/)
 
 ### Fork 本仓库
 
@@ -112,7 +112,7 @@ java.base/java.lang.reflect=ALL-UNNAMED
 
 > JVM 参数根据实际情况调整
 
-### 本地开发 CLI（init / run / verify）
+### 本地开发 CLI（init / run / verify / doctor / upgrade / handover）
 
 前提：已安装 JDK 21、Maven（或项目自带 gradlew）、Python 3.9+ 与 Docker Desktop。
 
@@ -121,11 +121,16 @@ python taybct.py init            # 启动 docker-compose 中间件（PostgreSQL 
 python taybct.py run             # 构建并后台启动 run 模块（自动解包 + 平坦 classpath 启动）
 python taybct.py run --stop      # 停止 run 启动的进程
 python taybct.py verify          # 提交前校验（规约 / 同包同名 / 版本一致 / compose 与兼容矩阵 / 证书密钥）
+python taybct.py doctor          # 只读体检（环境 / 规约 / 中间件 / 端口 / 密钥；--deep 探测连通性，--json 机器可读）
+python taybct.py upgrade --to 3.5.8 --dry-run  # 升级框架版本预演（去掉 --dry-run 应用；修改前自动备份到 .taybct/backup/）
+python taybct.py handover        # 生成交付说明 HANDOVER.md（--zip 同时打包报告与 handover.json）
 python taybct.py keys status     # 查看证书/密钥是否仍为脚手架公开默认值
 python taybct.py keys rotate     # 重新生成项目专属证书/密钥并重置 sys_user 密码
 python taybct.py images save     # 导出中间件镜像为离线 tar（默认 .taybct/images/，不入库）
 python taybct.py images load     # 导入离线镜像 tar
 ```
+
+- 体检 / 升级 / 交付：`doctor` 只读检查环境、规约、中间件容器与端口占用、证书密钥并给出修复建议（`--deep` 额外探测运行中的 Nacos / PostgreSQL / Redis，`--strict` 把 WARN 视为失败）；`upgrade --to <x.y.z>` 升级当前版本线内的框架版本（同步 pom / gradle 版本与 spec 元数据、输出目标版本 migrations / manualConfirm，修改前备份到 `.taybct/backup/`，breaking 或降级需 `--force`）；`handover` 生成不含密钥明文的交付说明 `HANDOVER.md`（`--zip` 打包报告与 `handover.json`）。
 
 - `init` 读取 `spec/framework-spec.json` 与 `docker-compose.yml`；默认数据库为 PostgreSQL（库 `taybct`，`postgres / password`），首次会导入 `_ini/pgsql/taybct.sql`。
 - 端口冲突自动重映射：中间件默认宿主机端口（PostgreSQL 5432、Redis 6379、RabbitMQ 5672/15672、Elasticsearch 9200、Logstash 9600、RustFS 19000/19001）被本机其他服务占用时，`init` 不再复用未知服务，而是改用空闲宿主机端口启动容器，映射写入 `.taybct/ports.json`，后续 `init`/`run` 自动沿用。`application-datasource.yml` 中 PostgreSQL 的 `ENC(...)` URL 端口会同步重新加密，Logstash JDBC 地址同步调整，`run` 自动注入 Redis/MQ/ES/RustFS 端口参数；也可手动用 `TAYBCT_POSTGRES_PORT`、`TAYBCT_REDIS_PORT` 等环境变量覆盖 compose 宿主机端口。

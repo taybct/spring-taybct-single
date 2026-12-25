@@ -2,10 +2,74 @@
   "schema": "taybct-changelog/1",
   "framework": "spring-taybct",
   "line": "3.5.x",
-  "current": "3.5.6",
-  "updatedAt": "2026-12-24",
+  "current": "3.5.7",
+  "updatedAt": "2026-12-25",
   "note": "Entries are ordered newest first. For a version upgrade read the target entry: breaking, migrations, middleware, handover, manualConfirm.",
   "entries": [
+    {
+      "version": "3.5.7",
+      "kind": "release",
+      "from": "3.5.6",
+      "releasedAt": "2026-12-25",
+      "breaking": false,
+      "security": false,
+      "baseline": {
+        "jdk": "21",
+        "springBoot": "3.5.16",
+        "springCloud": "2025.0.3",
+        "springCloudAlibaba": "2025.0.0.0"
+      },
+      "artifacts": {
+        "bom": "3.5.7",
+        "cloudArchetype": "3.5.7",
+        "singleArchetype": "3.5.7"
+      },
+      "releaseNotes": "https://mangocrisp.github.io/code/taybct/3.5.x/release/3.5.7.html",
+      "changes": [
+        "新增本地开发 CLI：taybct.py init / run / verify（配套 taybct、taybct.cmd），init 自动拉起中间件、导入 Nacos 配置、初始化数据库，run 构建并后台启动，verify 校验规约与证书密钥",
+        "新增 docker-compose.yml 本地开发中间件编排与 --with mq,es,logstash/elk,rustfs 选装中间件；宿主机端口被占用时 init 自动改用空闲端口并写入 .taybct/ports.json，同步改写 Nacos 配置与数据源 ENC URL",
+        "RabbitMQ 选装：init 自动下载 rabbitmq_delayed_message_exchange 3.13.0 插件并在线启用，校验为 [E*] 运行状态（支持 x-delayed-message 延迟消息）",
+        "Elasticsearch / Logstash 选装：索引模板 taybct_api_log 与 JDBC 管道（_ini/logstash/）按 api_log.id 增量同步 api_log 表",
+        "RustFS 选装：替代社区 MinIO 的对象存储（taybct.file.type: rustfs）",
+        "新增 spec/ 机器可读规约（framework-spec.json、compatibility-matrix.yaml、changelog.json）、AGENTS.md、llms.txt、check-class-override.py",
+        "首次 init 自动轮换证书密钥（GenKeys#rotate，默认有效期 3650 天），重新加密 ENC(...) 配置，并将 sys_user 全部用户密码重置为 SM3(123456)+SM4；新增 keys status / keys rotate 命令",
+        "依赖版本统一由 spring-taybct-tools-dependencies BOM 管理，根 pom 与 gradle.properties 仅保留插件/构建/框架版本属性；tools BOM 新增 feign-okhttp 依赖管理",
+        "archetype.properties 排除 assets、.taybct、__pycache__；.gitignore 忽略 .taybct 与 __pycache__",
+        "新增 taybct.py doctor / upgrade / handover：doctor 只读体检环境、规约、中间件、端口与密钥并给修复建议（--deep 探测运行中中间件连通性、--json、--strict）；upgrade 同步 pom / gradle 版本与 spec 元数据、输出目标版本迁移项（--dry-run 预演、breaking/降级需 --force、自动备份到 .taybct/backup/、升级后跑 check-version-sync.py）；handover 生成不含密钥明文的交付说明 HANDOVER.md（--zip 打包报告与 handover.json、--json）"
+      ],
+      "migrations": [
+        {
+          "type": "config",
+          "summary": "首次 init 会自动轮换证书密钥并把 sys_user 密码重置为默认密码 123456（可用 --default-password 修改；--keep-keys 仅本机调试）；已轮换项目再次 init 不会重置密码。",
+          "reference": "docs/modifications.md / taybct.py"
+        },
+        {
+          "type": "build",
+          "summary": "依赖版本由 BOM 管理，根 pom / gradle.properties 不再保留第三方依赖版本属性；升级后运行 check-version-sync.py。",
+          "reference": "check-version-sync.py"
+        },
+        {
+          "type": "sql",
+          "summary": "表结构无变化（PostgreSQL 与 SQLite 均为 47 张表），无需执行 DDL 迁移。",
+          "reference": "_ini/pgsql/taybct.sql"
+        }
+      ],
+      "middleware": [
+        {
+          "name": "nacos",
+          "action": "client-only",
+          "requires-restart": true
+        }
+      ],
+      "handover": [
+        "本版无强制中间件升级动作；首次 init 会重置 sys_user 密码为默认密码，登录后请及时修改。",
+        "如启用 RabbitMQ 选装中间件，init 会自动安装延迟消息插件；容器重建后重新 init 自动补装。"
+      ],
+      "manualConfirm": [
+        "生产环境请勿使用脚手架公开默认证书密钥，需通过 keys rotate 或自定义证书轮换并妥善保管。",
+        "首次 init 后请确认已修改 sys_user 默认密码 123456。"
+      ]
+    },
     {
       "version": "3.5.6",
       "kind": "release",

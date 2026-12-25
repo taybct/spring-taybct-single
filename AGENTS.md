@@ -34,6 +34,7 @@
 - 提交前运行根目录校验，均须通过：
   - `python taybct.py verify`（规约文件 + 两个检查脚本 + compose 与兼容矩阵一致性 + 证书密钥是否已轮换）
   - 或单独运行 `python check-class-override.py`、`python check-version-sync.py`
+- 排障、升级与交付：`python taybct.py doctor [--deep] [--json]`（只读体检，按 PASS/WARN/FAIL/SKIP 给出修复建议）；`python taybct.py upgrade --to <x.y.z> --dry-run` 预演、去掉 `--dry-run` 应用（同步 pom / gradle 版本与 spec 元数据，修改前备份到 `.taybct/backup/`，breaking / 降级需 `--force`）；`python taybct.py handover [--zip]` 生成交付说明 `HANDOVER.md`（不含密钥明文）。
 
 ## 4. 严格禁止
 
@@ -77,6 +78,18 @@ python taybct.py run
 
 # 提交前校验（规约 + 两个检查脚本 + compose 与兼容矩阵一致性 + 证书密钥）
 python taybct.py verify
+
+# 体检与排障（只读；--deep 探测运行中中间件连通性；--strict 把 WARN 视为失败；--json 机器可读）
+python taybct.py doctor
+python taybct.py doctor --deep
+
+# 升级框架版本（先预演；去掉 --dry-run 应用；breaking / 降级需 --force；修改前自动备份到 .taybct/backup/）
+python taybct.py upgrade --to 3.5.8 --dry-run
+python taybct.py upgrade --to 3.5.8
+
+# 生成交付说明 HANDOVER.md（--zip 同时打包报告与 handover.json；--json 机器可读）
+python taybct.py handover
+python taybct.py handover --zip
 
 # 证书/密钥：查看状态 / 手动重新轮换（init 首次自动轮换；会重置 sys_user 密码为 123456）
 python taybct.py keys status
