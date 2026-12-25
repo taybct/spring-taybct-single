@@ -18,7 +18,7 @@
 | 层 | 内容 | 允许怎么改 |
 |---|---|---|
 | L1 框架实现 | `spring-taybct-tools` 的 starter 与 BOM（以 Maven 依赖引入） | 只读。禁止修改、禁止复制源码进本项目、禁止在框架实现包 `io.github.taybct.tool.*` / `io.github.mangocrisp.*` 下新增类（脚手架业务包 `io.github.taybct.module.*`、`io.github.taybct.admin.*` 等可正常写业务代码） |
-| L2 脚手架 | 根 `pom.xml`、`build.gradle`、`settings.gradle`、`gradle.properties`、配置模板（`run/src/main/resources` 下 `bootstrap.yml` / `application*.yml`）、`Dockerfile`、`docker/` 与 `docker-*.sh`、`_ini/`、`spec/`、`check-*.py`、`taybct.py`、`docker-compose.yml`、`shell/`、本文件、`llms.txt` | 默认不改。确需调整（如端口、数据源、打包配置）必须先说明理由，并同步 Maven 与 Gradle 两侧以及相关文档 |
+| L2 脚手架 | 根 `pom.xml`、`build.gradle`、`settings.gradle`、`gradle.properties`、配置模板（`run/src/main/resources` 下 `application.yml` / `application-*.yml`）、`Dockerfile`、`docker/` 与 `docker-*.sh`、`_ini/`、`spec/`、`check-*.py`、`taybct.py`、`docker-compose.yml`、`shell/`、本文件、`llms.txt` | 默认不改。确需调整（如端口、数据源、打包配置）必须先说明理由，并同步 Maven 与 Gradle 两侧以及相关文档 |
 | L3 业务代码 | `*-modules/**`、`*-admin/**` 及 `run/**` 下的项目自有包 | **AI 只在这里新增和修改代码**。包路径放在项目自有根包下（生成时 `-Dpackage` 指定，默认 `io.github.taybct`，与脚手架业务包 `io.github.taybct.module.*` / `io.github.taybct.admin.*` 一致；新业务模块建议用独立子包） |
 
 `*-api/**`、`*-common/**`、`*-auth/**` 属于项目骨架/基础设施模块，修改前先说明必要性，不要擅自改动接口契约与安全配置。`run` 模块同时承担启动装配（配置、安全、缓存、全局异常等），只改业务需要的部分，不要破坏启动链路。
@@ -110,5 +110,5 @@ mvn -B clean package
 - 镜像拉取：`init` 缺失镜像时按 `--registry` / `TAYBCT_IMAGE_REGISTRY` → Docker 已配置镜像加速 → `registry-1.docker.io` 直连依次尝试；全部失败按提示切换镜像源或改用 `images save/load` 离线包。不要把镜像 tar 提交进仓库或打进 archetype。
 - 证书/密钥：默认随脚手架分发，首次 `init` 自动轮换（调用 `GenKeys#rotate`，Maven `mvn -pl run -am test -DskipTests=false -Dtest=GenKeys#rotate` 或 Gradle 同名任务）；轮换后同步重新加密 `ENC(...)` 配置（如 `application-datasource.yml`）并更新 `_ini/pgsql/taybct.sql` 与已初始化 PostgreSQL 中全部 `sys_user` 密码为 `SM3(123456)` + `SM4`。默认密码 `123456` 仅用于本地首次登录，请登录后修改。
 - 端口冲突：默认宿主机端口被占用时 `init` 自动换空闲端口启动容器并记录 `.taybct/ports.json`（重复 `init` 自动沿用，默认端口空闲后回到默认端口并更新配置）；middleware 端口可用 `TAYBCT_*_PORT` 环境变量覆盖 compose 映射。
-- 配置位于 `run/src/main/resources`（`bootstrap.yml`、`application-*.yml`），不依赖 Nacos 注册中心；启动参数与 profile 说明见 `README.md`。
+- 配置位于 `run/src/main/resources`（`application.yml`、`application-*.yml`），不依赖 Nacos 注册中心；启动参数与 profile 说明见 `README.md`。
 - 项目文档站：<https://mangocrisp.github.io/code/taybct/>；本地说明见 `README.md`、`docs/`。

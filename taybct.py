@@ -1875,15 +1875,14 @@ def find_module_dir(root, pattern):
 
 SINGLE_MAIN_CLASS = "io.github.taybct.single.RunApplication"
 SINGLE_JVM_FLAGS = [
-    # single 的 bootstrap.yml 需按 bootstrap 加载，并关闭 Nacos 客户端（single 为本地配置模式）
-    "-Dspring.cloud.bootstrap.enabled=true",
+    # single 为本地配置模式（application.yml + application-*.yml），关闭 Nacos 客户端
     "-Dspring.cloud.nacos.config.enabled=false",
     "-Dspring.cloud.nacos.discovery.enabled=false",
 ]
 
 
 def prepare_single_launch(root, jar, java):
-    """single：tools 模式解包 + 平坦 classpath 启动，规避嵌套 jar 下 bcprov 验签与 bootstrap 加载问题。"""
+    """single：tools 模式解包 + 平坦 classpath 启动，规避嵌套 jar 下 bcprov 验签问题。"""
     extract_dir = root / STATE_DIR / "extract" / "run"
     if extract_dir.exists():
         shutil.rmtree(extract_dir)

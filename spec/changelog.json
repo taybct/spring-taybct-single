@@ -35,7 +35,8 @@
         "首次 init 自动轮换证书密钥（GenKeys#rotate，默认有效期 3650 天），重新加密 ENC(...) 配置，并将 sys_user 全部用户密码重置为 SM3(123456)+SM4；新增 keys status / keys rotate 命令",
         "依赖版本统一由 spring-taybct-tools-dependencies BOM 管理，根 pom 与 gradle.properties 仅保留插件/构建/框架版本属性；tools BOM 新增 feign-okhttp 依赖管理",
         "archetype.properties 排除 assets、.taybct、__pycache__；.gitignore 忽略 .taybct 与 __pycache__",
-        "新增 taybct.py doctor / upgrade / handover：doctor 只读体检环境、规约、中间件、端口与密钥并给修复建议（--deep 探测运行中中间件连通性、--json、--strict）；upgrade 同步 pom / gradle 版本与 spec 元数据、输出目标版本迁移项（--dry-run 预演、breaking/降级需 --force、自动备份到 .taybct/backup/、升级后跑 check-version-sync.py）；handover 生成不含密钥明文的交付说明 HANDOVER.md（--zip 打包报告与 handover.json、--json）"
+        "新增 taybct.py doctor / upgrade / handover：doctor 只读体检环境、规约、中间件、端口与密钥并给修复建议（--deep 探测运行中中间件连通性、--json、--strict）；upgrade 同步 pom / gradle 版本与 spec 元数据、输出目标版本迁移项（--dry-run 预演、breaking/降级需 --force、自动备份到 .taybct/backup/、升级后跑 check-version-sync.py）；handover 生成不含密钥明文的交付说明 HANDOVER.md（--zip 打包报告与 handover.json、--json）",
+        "single 各模块 bootstrap.yml 调整为 application.yml（新版依赖不再支持 bootstrap 加载配置），run 启动参数移除 -Dspring.cloud.bootstrap.enabled=true"
       ],
       "migrations": [
         {
@@ -52,6 +53,11 @@
           "type": "sql",
           "summary": "表结构无变化（PostgreSQL 与 SQLite 均为 47 张表），无需执行 DDL 迁移。",
           "reference": "_ini/pgsql/taybct.sql"
+        },
+        {
+          "type": "config",
+          "summary": "已有 single 项目需将各模块 src/main/resources/bootstrap.yml 重命名为 application.yml（内容不变，配置生效方式不变）；taybct.py run 不再传入 -Dspring.cloud.bootstrap.enabled=true。",
+          "reference": "run/src/main/resources/application.yml"
         }
       ],
       "middleware": [
